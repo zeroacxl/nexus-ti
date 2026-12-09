@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Nexus TI — preparação para nuvem
 
 > **EM DESENVOLVIMENTO. Não publicar no Render nem usar dados reais.**
@@ -21,3 +22,6 @@ Crie um repositório **Private**. Extraia o ZIP em uma pasta nova, selecione o c
 ## Desenvolvimento local
 
 Requer Node 24. Instale com `npm ci` e verifique com `npm run check`. A prévia do login é `previa-login.html` em modo Vite, mas não controla o aplicativo legado nem autoriza acesso aos dados. O código legado ainda serve API sem autenticação. Use apenas dados fictícios em ambiente isolado.
+=======
+# nexus-ti
+>>>>>>> c51d2c41093e1ac5415faff847f846cb3b3dbebc
