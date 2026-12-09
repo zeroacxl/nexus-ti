@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/perfis/$(request.auth.uid));
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/perfis/$(request.auth.uid)).data;
+    }
+    function activeUser() {
+      return hasProfile() && profile().ativo == true && profile().perfil in ['admin', 'usuario'];
+    }
+    function admin() { return activeUser() && profile().perfil == 'admin'; }
+    function validProfile() {
+      return request.resource.data.keys().hasOnly(['perfil', 'ativo', 'nome']) &&
+             request.resource.data.keys().hasAll(['perfil', 'ativo', 'nome']) &&
+             request.resource.data.perfil in ['admin', 'usuario'] &&
+             request.resource.data.ativo is bool &&
+             request.resource.data.nome is string && request.resource.data.nome.size() <= 100;
+    }
+
+    match /perfis/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || admin());
+      allow list: if admin();
+      allow create: if admin() && validProfile();
+      // A própria conta não pode mudar seu perfil nem ser removida por essa interface.
+      allow update: if admin() && request.auth.uid != uid && validProfile();
+      allow delete: if admin() && request.auth.uid != uid;
+    }
+    // Estrutura ainda em teste: não libera a API antiga nem é regra de produção.
+    match /maquinas/{itemId} {
+      allow read: if activeUser();
+      allow create, update: if activeUser();
+      allow delete: if admin();
+    }
+    match /modelos/{itemId} {
+      allow read: if activeUser();
+      allow create, update, delete: if admin();
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

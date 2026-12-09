@@ -1,0 +1,23 @@
+node_modules/
+dist/
+dados-nexus.json
+dados-nexus.json.tmp-*
+nexus-ti.sqlite
+nexus-ti.sqlite-*
+backups/
+auditoria-api.log
+.nexus-*
+*.log
+
+# Dados locais, backups e credenciais: nunca enviar ao GitHub
+.env
+.env.*
+!.env.example
+*firebase-adminsdk*.json
+*service-account*.json
+storage-config.json
+documentos/
+auditoria-acessos.jsonl
+ACESSO-REDE-LOCAL.txt
+ACESSO-PRIVADO-ZEROTIER.txt
+acesso-externo.txt

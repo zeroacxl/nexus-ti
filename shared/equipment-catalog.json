@@ -1,0 +1,1338 @@
+[
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 3080",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX3080",
+      "OPTI3080",
+      "CTO03O3080MFFBCCPU",
+      "CTO01O3080MFFBCCP4",
+      "CTO02O3080MFFBCCP1"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 3090",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX3090",
+      "OPTI3090",
+      "CTO02O3090MFFBCC",
+      "CTO02O3090SFFBCCP"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 5070",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX5070",
+      "OPTI5070"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 5080",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX5080",
+      "OPTI5080"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 5090",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX5090",
+      "OPTI5090"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 7000",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX7000",
+      "OPTI7000"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "Vostro 3681",
+    "tipo": "Desktop",
+    "aliases": [
+      "VOSTRO3681"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "Vostro 3710",
+    "tipo": "Desktop",
+    "aliases": [
+      "VOSTRO3710"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "Latitude 3410",
+    "tipo": "Desktop",
+    "aliases": [
+      "LATITUDE3410",
+      "LAT3410"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "Latitude 3420",
+    "tipo": "Desktop",
+    "aliases": [
+      "LATITUDE3420",
+      "LAT3420"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "Latitude 5420",
+    "tipo": "Desktop",
+    "aliases": [
+      "LATITUDE5420",
+      "LAT5420"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "P2219H",
+    "tipo": "Monitor",
+    "aliases": [
+      "P2219H"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "P2422H",
+    "tipo": "Monitor",
+    "aliases": [
+      "P2422H",
+      "210BCDO",
+      "210BJZK",
+      "210BDDC",
+      "KYXF5",
+      "VRGHH"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "E2216H",
+    "tipo": "Monitor",
+    "aliases": [
+      "E2216H"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "E2222H",
+    "tipo": "Monitor",
+    "aliases": [
+      "E2222H"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "E2420H",
+    "tipo": "Monitor",
+    "aliases": [
+      "E2420H"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProDesk 400 G5",
+    "tipo": "Desktop",
+    "aliases": [
+      "PRODESK400G5",
+      "PD400G5"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProDesk 400 G6",
+    "tipo": "Desktop",
+    "aliases": [
+      "PRODESK400G6",
+      "PD400G6",
+      "61K74LA",
+      "61K68LA",
+      "61K80LA",
+      "4A7C2LA",
+      "9AG50AV"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProDesk 600 G5",
+    "tipo": "Desktop",
+    "aliases": [
+      "PRODESK600G5",
+      "PD600G5"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "EliteDesk 800 G5",
+    "tipo": "Desktop",
+    "aliases": [
+      "ELITEDESK800G5",
+      "ED800G5"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "EliteDesk 800 G6",
+    "tipo": "Desktop",
+    "aliases": [
+      "ELITEDESK800G6",
+      "ED800G6"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProBook 440 G7",
+    "tipo": "Desktop",
+    "aliases": [
+      "PROBOOK440G7",
+      "PB440G7"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProBook 440 G8",
+    "tipo": "Desktop",
+    "aliases": [
+      "PROBOOK440G8",
+      "PB440G8"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E223",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPE223",
+      "E223MONITOR"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E24 G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPE24G4",
+      "E24G4"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "P22 G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPP22G4",
+      "P22G4"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M70s",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM70S",
+      "M70S",
+      "11TC1MDM70S",
+      "11TC1MD7G3S"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M720s",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM720S",
+      "M720S"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M80s",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM80S",
+      "M80S"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M90s",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM90S",
+      "M90S"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkPad E14",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKPADE14"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkPad L14",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKPADL14"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkVision T22i-10",
+    "tipo": "Monitor",
+    "aliases": [
+      "T22I10",
+      "THINKVISIONT22I10"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkVision T24i-20",
+    "tipo": "Monitor",
+    "aliases": [
+      "T24I20",
+      "THINKVISIONT24I20",
+      "61F7MAR1WW",
+      "61F7MAR2WW"
+    ]
+  },
+  {
+    "fabricante": "Positivo",
+    "modelo": "Master D3400",
+    "tipo": "Desktop",
+    "aliases": [
+      "MASTERD3400",
+      "D3400"
+    ]
+  },
+  {
+    "fabricante": "Positivo",
+    "modelo": "Master D3600",
+    "tipo": "Desktop",
+    "aliases": [
+      "MASTERD3600",
+      "D3600"
+    ]
+  },
+  {
+    "fabricante": "Positivo",
+    "modelo": "Master N4340",
+    "tipo": "Desktop",
+    "aliases": [
+      "MASTERN4340",
+      "N4340"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X2660G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX2660G",
+      "X2660G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X2680G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX2680G",
+      "X2680G"
+    ]
+  },
+  {
+    "fabricante": "Samsung",
+    "modelo": "S22F350",
+    "tipo": "Monitor",
+    "aliases": [
+      "S22F350"
+    ]
+  },
+  {
+    "fabricante": "Samsung",
+    "modelo": "T350 24",
+    "tipo": "Monitor",
+    "aliases": [
+      "LF24T350",
+      "T35024"
+    ]
+  },
+  {
+    "fabricante": "Samsung",
+    "modelo": "S24D300",
+    "tipo": "Monitor",
+    "aliases": [
+      "S24D300"
+    ]
+  },
+  {
+    "fabricante": "LG",
+    "modelo": "22MP55PQ",
+    "tipo": "Monitor",
+    "aliases": [
+      "22MP55PQ"
+    ]
+  },
+  {
+    "fabricante": "LG",
+    "modelo": "22MK400H",
+    "tipo": "Monitor",
+    "aliases": [
+      "22MK400H"
+    ]
+  },
+  {
+    "fabricante": "LG",
+    "modelo": "24MK430H",
+    "tipo": "Monitor",
+    "aliases": [
+      "24MK430H"
+    ]
+  },
+  {
+    "fabricante": "AOC",
+    "modelo": "E970SWHNL",
+    "tipo": "Monitor",
+    "aliases": [
+      "E970SWHNL"
+    ]
+  },
+  {
+    "fabricante": "AOC",
+    "modelo": "22B1HM5",
+    "tipo": "Monitor",
+    "aliases": [
+      "22B1HM5"
+    ]
+  },
+  {
+    "fabricante": "AOC",
+    "modelo": "24B1XHM",
+    "tipo": "Monitor",
+    "aliases": [
+      "24B1XHM"
+    ]
+  },
+  {
+    "fabricante": "APC",
+    "modelo": "Back-UPS 600VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "BACKUPS600",
+      "BZ600BI",
+      "BVX600",
+      "BVX600IBR",
+      "BVX600BR",
+      "600-122"
+    ]
+  },
+  {
+    "fabricante": "APC",
+    "modelo": "Back-UPS 1200VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "BACKUPS1200",
+      "BZ1200BI",
+      "BX1200BIBR",
+      "BVX1200IBR",
+      "BVX1200BR",
+      "BX1200MIMS",
+      "BX1200MLM",
+      "1200-638"
+    ]
+  },
+  {
+    "fabricante": "APC",
+    "modelo": "Back-UPS 1500VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "BACKUPS1500",
+      "BX1500M",
+      "BVX1500",
+      "BT1500",
+      "10731304193149"
+    ]
+  },
+  {
+    "fabricante": "SMS",
+    "modelo": "Station II 600VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "STATIONII600",
+      "STATION600",
+      "0027395",
+      "0027396",
+      "ST600BI",
+      "ST600S115"
+    ]
+  },
+  {
+    "fabricante": "SMS",
+    "modelo": "Station II 1200VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "STATIONII1200",
+      "STATION1200"
+    ]
+  },
+  {
+    "fabricante": "SMS",
+    "modelo": "Manager III 1400VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "MANAGERIII1400",
+      "MANAGER1400",
+      "0027571",
+      "SM1400BING"
+    ]
+  },
+  {
+    "fabricante": "SMS",
+    "modelo": "Net4+ 1400VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "NET4PLUS1400",
+      "NET41400"
+    ]
+  },
+  {
+    "fabricante": "Intelbras",
+    "modelo": "XNB 600VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "XNB600",
+      "XNB600VA"
+    ]
+  },
+  {
+    "fabricante": "Intelbras",
+    "modelo": "XNB 1200VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "XNB1200",
+      "XNB1200VA",
+      "XNB1200VABI"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L3150",
+    "tipo": "Impressora",
+    "aliases": [
+      "L3150",
+      "ECOTANKL3150"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L3250",
+    "tipo": "Impressora",
+    "aliases": [
+      "L3250",
+      "ECOTANKL3250",
+      "C11CJ67303",
+      "C11CJ67304"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L4260",
+    "tipo": "Impressora",
+    "aliases": [
+      "L4260",
+      "ECOTANKL4260"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "WorkForce Pro WF-C5790",
+    "tipo": "Impressora",
+    "aliases": [
+      "WFC5790",
+      "WORKFORCEC5790"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "WorkForce Pro WF-C5890",
+    "tipo": "Impressora",
+    "aliases": [
+      "WFC5890",
+      "WORKFORCEC5890",
+      "XBJZ",
+      "C11CK23301",
+      "C11CK23201"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "DCP-L2540DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "DCPL2540DW",
+      "L2540DW",
+      "012502638858"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "DCP-L5652DN",
+    "tipo": "Impressora",
+    "aliases": [
+      "DCPL5652DN",
+      "L5652DN",
+      "012502641971"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "MFC-L6902DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "MFCL6902DW",
+      "L6902DW",
+      "012502642091"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "HL-L5102DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "HLL5102DW",
+      "L5102DW",
+      "012502642190"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet Pro M404dn",
+    "tipo": "Impressora",
+    "aliases": [
+      "M404DN",
+      "LASERJETM404DN"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet Pro M428fdw",
+    "tipo": "Impressora",
+    "aliases": [
+      "M428FDW",
+      "LASERJETM428FDW"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet Enterprise M506",
+    "tipo": "Impressora",
+    "aliases": [
+      "M506",
+      "LASERJETM506"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet Enterprise M608",
+    "tipo": "Impressora",
+    "aliases": [
+      "M608",
+      "LASERJETM608"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet MFP M432fdn",
+    "tipo": "Impressora",
+    "aliases": [
+      "M432FDN",
+      "LASERJETM432FDN"
+    ]
+  },
+  {
+    "fabricante": "Canon",
+    "modelo": "imageCLASS LBP214dw",
+    "tipo": "Impressora",
+    "aliases": [
+      "LBP214DW"
+    ]
+  },
+  {
+    "fabricante": "Canon",
+    "modelo": "imageRUNNER 1643iF",
+    "tipo": "Impressora",
+    "aliases": [
+      "IR1643IF",
+      "IMAGERUNNER1643IF"
+    ]
+  },
+  {
+    "fabricante": "Canon",
+    "modelo": "imageRUNNER 2630i",
+    "tipo": "Impressora",
+    "aliases": [
+      "IR2630I",
+      "IMAGERUNNER2630I"
+    ]
+  },
+  {
+    "fabricante": "Xerox",
+    "modelo": "VersaLink B405",
+    "tipo": "Impressora",
+    "aliases": [
+      "VERSALINKB405",
+      "B405"
+    ]
+  },
+  {
+    "fabricante": "Xerox",
+    "modelo": "Phaser 3330",
+    "tipo": "Impressora",
+    "aliases": [
+      "PHASER3330"
+    ]
+  },
+  {
+    "fabricante": "Lexmark",
+    "modelo": "MX521ade",
+    "tipo": "Impressora",
+    "aliases": [
+      "MX521ADE",
+      "MX521"
+    ]
+  },
+  {
+    "fabricante": "Lexmark",
+    "modelo": "MS521dn",
+    "tipo": "Impressora",
+    "aliases": [
+      "MS521DN",
+      "MS521"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 7010",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX7010",
+      "OPTI7010",
+      "CTO02O7010MFFBCCON1"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "OptiPlex 7020",
+    "tipo": "Desktop",
+    "aliases": [
+      "OPTIPLEX7020",
+      "OPTI7020",
+      "CTO03O7020MFFBCCP21"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank M2120",
+    "tipo": "Impressora",
+    "aliases": [
+      "M2120",
+      "ECOTANKM2120",
+      "C11CJ18302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L120",
+    "tipo": "Impressora",
+    "aliases": [
+      "L120",
+      "ECOTANKL120",
+      "C11CD76201"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L3110",
+    "tipo": "Impressora",
+    "aliases": [
+      "L3110",
+      "ECOTANKL3110",
+      "C11CG87302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L6490",
+    "tipo": "Impressora",
+    "aliases": [
+      "L6490",
+      "ECOTANKL6490",
+      "C11CJ88302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L3210",
+    "tipo": "Impressora",
+    "aliases": [
+      "L3210",
+      "ECOTANKL3210",
+      "C11CJ68302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L1300",
+    "tipo": "Impressora",
+    "aliases": [
+      "L1300",
+      "ECOTANKL1300",
+      "C11CD81302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank M1120",
+    "tipo": "Impressora",
+    "aliases": [
+      "M1120",
+      "ECOTANKM1120",
+      "C11CG96302"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L1250",
+    "tipo": "Impressora",
+    "aliases": [
+      "L1250",
+      "ECOTANKL1250",
+      "C11CJ71302",
+      "C11CJ71302BR"
+    ]
+  },
+  {
+    "fabricante": "Epson",
+    "modelo": "EcoTank L355",
+    "tipo": "Impressora",
+    "aliases": [
+      "L355",
+      "ECOTANKL355",
+      "C11CC86201"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "MFC-L6702DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "MFCL6702DW",
+      "L6702DW",
+      "012502642053"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "MFC-L5702DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "MFCL5702DW",
+      "L5702DW",
+      "012502642381"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "MFC-L5802DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "MFCL5802DW",
+      "L5802DW",
+      "012502642015"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "DCP-L1632W",
+    "tipo": "Impressora",
+    "aliases": [
+      "DCPL1632W",
+      "L1632W",
+      "012502676478"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "HL-L1222",
+    "tipo": "Impressora",
+    "aliases": [
+      "HLL1222",
+      "L1222",
+      "012502676454"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "HL-L1222-V",
+    "tipo": "Impressora",
+    "aliases": [
+      "HLL1222V",
+      "L1222V",
+      "012502677406"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "DCP-T230",
+    "tipo": "Impressora",
+    "aliases": [
+      "DCPT230",
+      "T230",
+      "012502676836"
+    ]
+  },
+  {
+    "fabricante": "Brother",
+    "modelo": "MFC-T4500DW",
+    "tipo": "Impressora",
+    "aliases": [
+      "MFCT4500DW",
+      "T4500DW",
+      "012502651604"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "DeskJet Ink Advantage 2975",
+    "tipo": "Impressora",
+    "aliases": [
+      "DESKJET2975",
+      "AJ4Y4A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "Smart Tank 581",
+    "tipo": "Impressora",
+    "aliases": [
+      "SMARTTANK581",
+      "4A8D5A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "DeskJet Ink Advantage 2376",
+    "tipo": "Impressora",
+    "aliases": [
+      "DESKJET2376",
+      "7WQ02A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "LaserJet Pro 4003dw",
+    "tipo": "Impressora",
+    "aliases": [
+      "LASERJET4003DW",
+      "2Z610A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "Smart Tank 210",
+    "tipo": "Impressora",
+    "aliases": [
+      "SMARTTANK210",
+      "3D4L5A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "Smart Tank 724",
+    "tipo": "Impressora",
+    "aliases": [
+      "SMARTTANK724",
+      "2G9Q2A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "DesignJet T210 24",
+    "tipo": "Impressora",
+    "aliases": [
+      "DESIGNJETT210",
+      "8AG32A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "DesignJet T250 24",
+    "tipo": "Impressora",
+    "aliases": [
+      "DESIGNJETT250",
+      "5HB06A"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E22 G5",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPE22G5",
+      "E22G5",
+      "6N4E8AA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "P22a G5",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPP22AG5",
+      "P22AG5",
+      "8D5J1AA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "P24a G5",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPP24AG5",
+      "P24AG5",
+      "8D5J5AA"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "P2422HE",
+    "tipo": "Monitor",
+    "aliases": [
+      "P2422HE",
+      "210BDRE"
+    ]
+  },
+  {
+    "fabricante": "Dell",
+    "modelo": "UltraSharp U2422H",
+    "tipo": "Monitor",
+    "aliases": [
+      "U2422H",
+      "210BBDT"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E24mv G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "E24MVG4",
+      "169L0AA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E24d G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "E24DG4",
+      "6PA50A4",
+      "6PA50AA"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M70s Gen 6",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM70SGEN6",
+      "13DT0000BO",
+      "LEN102C0067",
+      "11TC1MD7SG6"
+    ]
+  },
+  {
+    "fabricante": "Lenovo",
+    "modelo": "ThinkCentre M70q Gen 4",
+    "tipo": "Desktop",
+    "aliases": [
+      "THINKCENTREM70QGEN4",
+      "12E4001FBO"
+    ]
+  },
+  {
+    "fabricante": "APC",
+    "modelo": "Back-UPS BVX 600VA Bivolt",
+    "tipo": "Nobreak",
+    "aliases": [
+      "BVX600BIBR"
+    ]
+  },
+  {
+    "fabricante": "APC",
+    "modelo": "Back-UPS BVX 1200VA Bivolt",
+    "tipo": "Nobreak",
+    "aliases": [
+      "BVX1200BIBR"
+    ]
+  },
+  {
+    "fabricante": "Intelbras",
+    "modelo": "XNB NEO 600VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "XNBNEO600VA"
+    ]
+  },
+  {
+    "fabricante": "Intelbras",
+    "modelo": "XNB NEO 1200VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "XNBNEO1200VA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "E22 G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPE22G4",
+      "E22G4",
+      "9VH72AA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "P22a G4",
+    "tipo": "Monitor",
+    "aliases": [
+      "HPP22AG4",
+      "P22AG4",
+      "3Y0Q1AA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "EliteDesk 805 G6",
+    "tipo": "Desktop",
+    "aliases": [
+      "ELITEDESK805G6",
+      "ED805G6",
+      "4A7B8LA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "ProDesk 405 G6",
+    "tipo": "Desktop",
+    "aliases": [
+      "PRODESK405G6",
+      "PD405G6",
+      "61K59LA",
+      "421F6LA"
+    ]
+  },
+  {
+    "fabricante": "HP",
+    "modelo": "280 G5",
+    "tipo": "Desktop",
+    "aliases": [
+      "HP280G5",
+      "639K3LA",
+      "639K4LA",
+      "63G34LA"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "CB242Y E",
+    "tipo": "Monitor",
+    "aliases": [
+      "CB242YE",
+      "UM.QB2AA.E05"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "SA240Y G0",
+    "tipo": "Monitor",
+    "aliases": [
+      "SA240YG0",
+      "UM.QS0AA.005"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "KG273 G0",
+    "tipo": "Monitor",
+    "aliases": [
+      "KG273G0",
+      "UM.HX3AA.005"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "KG243Y G0",
+    "tipo": "Monitor",
+    "aliases": [
+      "KG243YG0",
+      "UM.QX3AA.002"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "ED340CU H",
+    "tipo": "Monitor",
+    "aliases": [
+      "ED340CUH",
+      "UM.CE0AA.H01"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "KG270 M5",
+    "tipo": "Monitor",
+    "aliases": [
+      "KG270M5",
+      "UM.HX0AA.502"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "XV275K",
+    "tipo": "Monitor",
+    "aliases": [
+      "XV275K",
+      "UM.HX5AA.002"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "ED270R S3",
+    "tipo": "Monitor",
+    "aliases": [
+      "ED270RS3",
+      "UM.HE0AA.303"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "QG241Y M3",
+    "tipo": "Monitor",
+    "aliases": [
+      "QG241YM3",
+      "UM.QQ1AA.302"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "EK221Q H",
+    "tipo": "Monitor",
+    "aliases": [
+      "EK221QH",
+      "UM.WE1AA.H02"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "KA242Y",
+    "tipo": "Monitor",
+    "aliases": [
+      "KA242Y"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "V226HQL",
+    "tipo": "Monitor",
+    "aliases": [
+      "V226HQL"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton S2660G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONS2660G",
+      "S2660G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton S2680G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONS2680G",
+      "S2680G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X2665G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX2665G",
+      "X2665G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X2670G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX2670G",
+      "X2670G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X4660G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX4660G",
+      "X4660G"
+    ]
+  },
+  {
+    "fabricante": "Acer",
+    "modelo": "Veriton X4680G",
+    "tipo": "Desktop",
+    "aliases": [
+      "VERITONX4680G",
+      "X4680G"
+    ]
+  },
+  {
+    "fabricante": "TS Shara",
+    "modelo": "Nobreak 700VA",
+    "tipo": "Nobreak",
+    "aliases": [
+      "700-232",
+      "700232",
+      "NOBREAK700VA",
+      "TSSHARA700VA"
+    ]
+  }
+]
