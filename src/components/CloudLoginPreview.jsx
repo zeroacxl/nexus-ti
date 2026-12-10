@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import App from '../App.jsx';
 import {
   firebaseConfigured,
   getFirebaseAuth,
@@ -8,19 +9,19 @@ import {
   signOut,
 } from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
-const CloudMigrationPanel = lazy(() => import('./CloudMigrationPanel.jsx'));
 import {
   loginErrorMessage,
   recoveryErrorMessage,
   recoverySuccessMessage,
 } from '../lib/authFeedback.js';
+import '../styles/app.css';
 import './cloudLoginPreview.css';
+
+const CloudMigrationPanel = lazy(() => import('./CloudMigrationPanel.jsx'));
 
 export default function CloudLoginPreview() {
   const [user, setUser] = useState(undefined);
-  const [profile, setProfile] = useState(null);
-  const [profileState, setProfileState] = useState('idle');
-  const [profileError, setProfileError] = useState('');
+  const [canImportBackup, setCanImportBackup] = useState(false);
   const profileCheckId = useRef(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,33 +34,27 @@ export default function CloudLoginPreview() {
       setUser(null);
       return undefined;
     }
+
     let current = true;
-    const unsubscribe = onAuthStateChanged(auth, async authenticatedUser => {
+    const unsubscribe = onAuthStateChanged(auth, authenticatedUser => {
       if (!current) return;
       const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
-      setProfile(null);
-      setProfileError('');
-      if (!authenticatedUser) {
-        setProfileState('idle');
-        return;
-      }
-      setProfileState('checking');
-      try {
-        const activeProfile = await loadCloudProfile(authenticatedUser);
-        if (current && profileCheckId.current === checkId) {
-          setProfile(activeProfile);
-          setProfileState(activeProfile ? 'active' : 'missing');
-        }
-      } catch {
-        if (current && profileCheckId.current === checkId) {
-          setProfileState('error');
-          setProfileError(
-            'Não foi possível validar o perfil no Firestore. O acesso permanece bloqueado.',
-          );
-        }
-      }
+      setCanImportBackup(false);
+      if (!authenticatedUser) return;
+
+      // Profile lookup only decides whether to show the import option; it never gates the dashboard.
+      loadCloudProfile(authenticatedUser)
+        .then(profile => {
+          if (current && profileCheckId.current === checkId) {
+            setCanImportBackup(isCloudAdmin(profile));
+          }
+        })
+        .catch(() => {
+          if (current && profileCheckId.current === checkId) setCanImportBackup(false);
+        });
     });
+
     return () => {
       current = false;
       unsubscribe();
@@ -78,8 +73,9 @@ export default function CloudLoginPreview() {
     setMessage('');
     setBusy(true);
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       setPassword('');
+      setUser(credential.user);
     } catch (error) {
       setMessage(loginErrorMessage(error));
     } finally {
@@ -117,11 +113,30 @@ export default function CloudLoginPreview() {
     setMessage('');
     try {
       await signOut(auth);
+      setUser(null);
+      setCanImportBackup(false);
     } catch {
       setMessage('Não foi possível encerrar a sessão agora. Tente novamente.');
     } finally {
       setBusy(false);
     }
+  }
+
+  if (user) {
+    return (
+      <App
+        cloudUser={user}
+        onCloudLogout={logout}
+        canImportBackup={canImportBackup}
+        backupImportPanel={
+          canImportBackup ? (
+            <Suspense fallback={<p role="status">Carregando ferramenta de importação…</p>}>
+              <CloudMigrationPanel user={user} canImport={canImportBackup} />
+            </Suspense>
+          ) : null
+        }
+      />
+    );
   }
 
   return (
@@ -135,40 +150,9 @@ export default function CloudLoginPreview() {
             variáveis VITE_FIREBASE_* antes do build.
           </div>
         )}
-        <h1>{user ? 'Autenticação confirmada' : 'Entrar no Nexus TI'}</h1>
+        <h1>Entrar no Nexus TI</h1>
         {user === undefined ? (
-          <p>Verificando acesso…</p>
-        ) : user ? (
-          <>
-            <p>Firebase confirmou a autenticação de {user.email}.</p>
-            <div className="cloud-login-warning" role="status">
-              {profileState === 'checking'
-                ? 'Autenticação concluída. Validando o perfil; nenhum dado será aberto até essa validação.'
-                : profileState === 'error'
-                  ? `Autenticação concluída, mas ${profileError.toLowerCase()}`
-                  : profile
-                    ? `Perfil validado como ${isCloudAdmin(profile) ? 'administrador' : 'usuário'}. O inventário ainda está bloqueado nesta versão.`
-                    : 'Autenticação concluída, mas a conta não possui um perfil ativo autorizado. Solicite ao administrador que valide seu perfil.'}
-            </div>
-            <p>
-              O login não abre a API legada. O acesso aos dados permanece sujeito às regras do
-              Firestore; nenhum dado institucional deve ser usado antes da aprovação da migração.
-            </p>
-            <Suspense fallback={<p role="status">Carregando ferramenta de importação…</p>}>
-              <CloudMigrationPanel
-                user={user}
-                canImport={profileState === 'active' && isCloudAdmin(profile)}
-              />
-            </Suspense>
-            {message && (
-              <div className="cloud-login-error" role="alert">
-                {message}
-              </div>
-            )}
-            <button className="cloud-login-button" disabled={busy} onClick={logout}>
-              {busy ? 'Saindo…' : 'Sair'}
-            </button>
-          </>
+          <p role="status">Verificando acesso…</p>
         ) : (
           <>
             <p>Entre com o e-mail e a senha cadastrados pelo administrador.</p>

@@ -41,4 +41,32 @@ test('Firebase app initialization precedes lazy Auth creation with one canonical
   );
   const html = renderToString(React.createElement(CloudLoginPreview));
   assert.match(html, /Entrar no Nexus TI/);
+
+  const { default: App } = await server.ssrLoadModule('/src/App.jsx');
+  const previousWindow = globalThis.window;
+  const previousLocalStorage = globalThis.localStorage;
+  globalThis.window = {
+    matchMedia: () => ({ matches: false }),
+    navigator: { standalone: false },
+  };
+  globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+  try {
+    const dashboard = renderToString(
+      React.createElement(App, {
+        cloudUser: { uid: 'preview-user', email: 'preview@example.invalid' },
+        canImportBackup: true,
+        backupImportPanel: React.createElement('div', null, 'Cloud backup import'),
+      }),
+    );
+    assert.match(dashboard, /Contagem de ativos/);
+    assert.match(dashboard, /Planilha de ativos/);
+    assert.match(dashboard, /Nenhum ativo encontrado/);
+    assert.match(dashboard, /aria-label="Importar backup para o Firestore"/);
+    assert.doesNotMatch(dashboard, /Entrar no Nexus TI/);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else globalThis.window = previousWindow;
+    if (previousLocalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousLocalStorage;
+  }
 });

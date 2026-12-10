@@ -191,6 +191,24 @@ main {
   align-items: center;
   gap: 12px;
 }
+.cloud-backup-drawer {
+  margin: 16px 32px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.cloud-backup-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cloud-backup-drawer-header h2 {
+  margin: 0;
+  font: 700 18px Manrope;
+}
 .icon-btn {
   width: 40px;
   height: 40px;
@@ -1460,6 +1478,10 @@ code,
   }
   .top-actions {
     gap: 5px;
+  }
+  .cloud-backup-drawer {
+    margin: 12px 10px;
+    padding: 14px;
   }
   .content {
     padding-inline: 10px;
