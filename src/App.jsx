@@ -28,6 +28,7 @@ import {
   Copy,
   Wifi,
   UserRoundCheck,
+  UserPlus,
   LogOut,
   Volume2,
   X,
@@ -130,6 +131,8 @@ export default function App({
   onCloudLogout,
   canImportBackup = false,
   backupImportPanel = null,
+  canManageUsers = false,
+  userCreationPanel = null,
 } = {}) {
   const [db, setDb] = useState(loadDB);
   const [page, setPage] = useState('contagem');
@@ -139,6 +142,7 @@ export default function App({
   const [notifications, setNotifications] = useState(loadNotificationHistory);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [cloudBackupOpen, setCloudBackupOpen] = useState(false);
+  const [userCreationOpen, setUserCreationOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [appInstalled, setAppInstalled] = useState(
@@ -1092,9 +1096,27 @@ export default function App({
                 title="Importar backup para o Firestore"
                 aria-label="Importar backup para o Firestore"
                 aria-expanded={cloudBackupOpen}
-                onClick={() => setCloudBackupOpen(open => !open)}
+                onClick={() => {
+                  setCloudBackupOpen(open => !open);
+                  setUserCreationOpen(false);
+                }}
               >
                 <Upload />
+              </button>
+            )}
+            {cloudUser && canManageUsers && userCreationPanel && (
+              <button
+                className="cloud-admin-action"
+                title="Criar um usuário administrador"
+                aria-label="Criar usuário"
+                aria-expanded={userCreationOpen}
+                onClick={() => {
+                  setUserCreationOpen(open => !open);
+                  setCloudBackupOpen(false);
+                }}
+              >
+                <UserPlus />
+                <span>Criar usuário</span>
               </button>
             )}
             {cloudUser && (
@@ -1124,8 +1146,8 @@ export default function App({
         </header>
 
         {cloudBackupOpen && canImportBackup && backupImportPanel && (
-          <section className="cloud-backup-drawer" aria-label="Importar backup para o Firestore">
-            <div className="cloud-backup-drawer-header">
+          <section className="cloud-admin-drawer" aria-label="Importar backup para o Firestore">
+            <div className="cloud-admin-drawer-header">
               <h2>Importar backup</h2>
               <button
                 className="icon-btn"
@@ -1138,6 +1160,24 @@ export default function App({
               </button>
             </div>
             {backupImportPanel}
+          </section>
+        )}
+
+        {userCreationOpen && canManageUsers && userCreationPanel && (
+          <section className="cloud-admin-drawer" aria-label="Criar usuário administrador">
+            <div className="cloud-admin-drawer-header">
+              <h2>Gerenciar usuários</h2>
+              <button
+                className="icon-btn"
+                type="button"
+                title="Fechar criação de usuário"
+                aria-label="Fechar criação de usuário"
+                onClick={() => setUserCreationOpen(false)}
+              >
+                <X />
+              </button>
+            </div>
+            {userCreationPanel}
           </section>
         )}
 

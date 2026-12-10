@@ -110,7 +110,7 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
   const login = read('src/components/CloudLoginPreview.jsx');
   const panel = read('src/components/CloudMigrationPanel.jsx');
   const migration = read('src/lib/firestoreMigration.js');
-  assert.match(login, /setCanImportBackup\(isCloudAdmin\(profile\)\)/);
+  assert.match(login, /setIsAdmin\(isCloudAdmin\(profile\)\)/);
   assert.match(panel, /window\.confirm/);
   assert.match(panel, /disabled={!canImport/);
   assert.match(panel, /file\.text\(\)/);
@@ -118,6 +118,33 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
   assert.match(migration, /runTransaction/);
   assert.match(migration, /if \(existing\.exists\(\)\) return false/);
   assert.match(migration, /isCloudAdmin\(profile\)/);
+});
+
+test('criação de usuários é exclusiva do admin e preserva a sessão usando um app secundário', () => {
+  const login = read('src/components/CloudLoginPreview.jsx');
+  const app = read('src/App.jsx');
+  const panel = read('src/components/CloudUserCreationPanel.jsx');
+  const service = read('src/lib/cloudUserAdmin.js');
+  assert.match(login, /lazy\(\(\) => import\('\.\/CloudUserCreationPanel\.jsx'\)\)/);
+  assert.match(login, /canManageUsers=\{isAdmin\}/);
+  assert.match(app, /cloudUser && canManageUsers && userCreationPanel/);
+  assert.match(app, /aria-label="Criar usuário"/);
+  assert.match(panel, /type="email"/);
+  assert.match(panel, /minLength=\{6\}/);
+  assert.match(panel, /password !== passwordConfirmation/);
+  assert.match(panel, /Este e-mail já está cadastrado/);
+  assert.match(panel, /senha precisa ter ao menos seis caracteres/);
+  assert.match(panel, /endereço de e-mail válido/);
+  assert.match(panel, /Falha de rede/);
+  assert.match(service, /initializeApp\(firebaseApp\.options, appName\)/);
+  assert.match(service, /getAuth\(secondaryApp\)/);
+  assert.match(service, /createUserWithEmailAndPassword\(\s*secondaryAuth/);
+  assert.match(
+    service,
+    /nome: normalizedEmail\.slice\(0, 100\),[\s\S]*perfil: 'admin',[\s\S]*ativo: true/,
+  );
+  assert.match(service, /loadCloudProfile\(requester\)/);
+  assert.match(service, /deleteApp\(secondaryApp\)/);
 });
 
 test('telas secundárias e Firebase usam carregamento dividido sem elevar o limite do bundle', () => {
