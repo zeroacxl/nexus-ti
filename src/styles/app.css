@@ -191,7 +191,28 @@ main {
   align-items: center;
   gap: 12px;
 }
-.cloud-backup-drawer {
+.cloud-admin-action {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: #354158;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cloud-admin-action:hover {
+  border-color: #b7c8e1;
+  background: #f7faff;
+}
+.cloud-admin-action svg {
+  width: 18px;
+  height: 18px;
+}
+.cloud-admin-drawer {
   margin: 16px 32px;
   padding: 18px 22px;
   border: 1px solid var(--line);
@@ -199,13 +220,13 @@ main {
   background: #fff;
   box-shadow: var(--shadow);
 }
-.cloud-backup-drawer-header {
+.cloud-admin-drawer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
-.cloud-backup-drawer-header h2 {
+.cloud-admin-drawer-header h2 {
   margin: 0;
   font: 700 18px Manrope;
 }
@@ -1479,7 +1500,20 @@ code,
   .top-actions {
     gap: 5px;
   }
-  .cloud-backup-drawer {
+  .cloud-admin-action {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
+  }
+  .cloud-admin-action span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .cloud-admin-drawer {
     margin: 12px 10px;
     padding: 14px;
   }

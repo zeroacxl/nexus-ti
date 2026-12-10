@@ -18,10 +18,11 @@ import '../styles/app.css';
 import './cloudLoginPreview.css';
 
 const CloudMigrationPanel = lazy(() => import('./CloudMigrationPanel.jsx'));
+const CloudUserCreationPanel = lazy(() => import('./CloudUserCreationPanel.jsx'));
 
 export default function CloudLoginPreview() {
   const [user, setUser] = useState(undefined);
-  const [canImportBackup, setCanImportBackup] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const profileCheckId = useRef(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,18 +41,18 @@ export default function CloudLoginPreview() {
       if (!current) return;
       const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
-      setCanImportBackup(false);
+      setIsAdmin(false);
       if (!authenticatedUser) return;
 
       // Profile lookup only decides whether to show the import option; it never gates the dashboard.
       loadCloudProfile(authenticatedUser)
         .then(profile => {
           if (current && profileCheckId.current === checkId) {
-            setCanImportBackup(isCloudAdmin(profile));
+            setIsAdmin(isCloudAdmin(profile));
           }
         })
         .catch(() => {
-          if (current && profileCheckId.current === checkId) setCanImportBackup(false);
+          if (current && profileCheckId.current === checkId) setIsAdmin(false);
         });
     });
 
@@ -114,7 +115,7 @@ export default function CloudLoginPreview() {
     try {
       await signOut(auth);
       setUser(null);
-      setCanImportBackup(false);
+      setIsAdmin(false);
     } catch {
       setMessage('Não foi possível encerrar a sessão agora. Tente novamente.');
     } finally {
@@ -127,11 +128,19 @@ export default function CloudLoginPreview() {
       <App
         cloudUser={user}
         onCloudLogout={logout}
-        canImportBackup={canImportBackup}
+        canImportBackup={isAdmin}
+        canManageUsers={isAdmin}
         backupImportPanel={
-          canImportBackup ? (
+          isAdmin ? (
             <Suspense fallback={<p role="status">Carregando ferramenta de importação…</p>}>
-              <CloudMigrationPanel user={user} canImport={canImportBackup} />
+              <CloudMigrationPanel user={user} canImport={isAdmin} />
+            </Suspense>
+          ) : null
+        }
+        userCreationPanel={
+          isAdmin ? (
+            <Suspense fallback={<p role="status">Carregando formulário de usuário…</p>}>
+              <CloudUserCreationPanel />
             </Suspense>
           ) : null
         }
