@@ -14,17 +14,11 @@ export default defineConfig(({ mode }) => {
     if (!moduleId.includes('/node_modules/')) return undefined;
 
     if (
-      moduleId.includes('/node_modules/@firebase/firestore') ||
-      moduleId.includes('/node_modules/firebase/firestore/')
-    ) {
-      return 'firebase-firestore';
-    }
-    if (
       moduleId.includes('/node_modules/@firebase/') ||
       moduleId.includes('/node_modules/firebase/')
     ) {
-      // Keep firebase/app, firebase/auth, and their shared component registry together.
-      return 'firebase-auth-app';
+      // Keep all Firebase SDK modules in one runtime and component registry.
+      return 'firebase';
     }
     if (
       moduleId.includes('/node_modules/react/') ||
@@ -38,6 +32,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    resolve: { dedupe: ['@firebase/app'] },
     server: { host: '0.0.0.0', allowedHosts: true },
     // O build padrão publica somente a tela de acesso. A aplicação legada é um
     // build separado, explicitamente local, e nunca é incluída no artefato cloud.

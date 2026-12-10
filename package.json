@@ -11,7 +11,7 @@
     "build": "vite build",
     "build:local": "vite build --mode local-legacy",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js tests/firestore-migration-plan.test.js",
+    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js tests/firestore-migration-plan.test.js tests/firebase-init.test.js",
     "test:rules": "node --test tests/firestore-rules.test.js",
     "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
@@ -34,6 +34,7 @@
     "prettier": "^3.9.10"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "@firebase/app": "0.16.7"
   }
 }

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
-  firebaseAuth,
   firebaseConfigured,
+  getFirebaseAuth,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -28,12 +28,13 @@ export default function CloudLoginPreview() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!firebaseConfigured || !firebaseAuth) {
+    const auth = getFirebaseAuth();
+    if (!firebaseConfigured || !auth) {
       setUser(null);
       return undefined;
     }
     let current = true;
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async authenticatedUser => {
+    const unsubscribe = onAuthStateChanged(auth, async authenticatedUser => {
       if (!current) return;
       const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
@@ -67,7 +68,8 @@ export default function CloudLoginPreview() {
 
   async function login(event) {
     event.preventDefault();
-    if (!firebaseAuth) {
+    const auth = getFirebaseAuth();
+    if (!auth) {
       setMessage(
         'A configuração Firebase Web está ausente. Contate o responsável pela implantação.',
       );
@@ -76,7 +78,7 @@ export default function CloudLoginPreview() {
     setMessage('');
     setBusy(true);
     try {
-      await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
       setPassword('');
     } catch (error) {
       setMessage(loginErrorMessage(error));
@@ -86,7 +88,8 @@ export default function CloudLoginPreview() {
   }
 
   async function recoverPassword() {
-    if (!firebaseAuth) {
+    const auth = getFirebaseAuth();
+    if (!auth) {
       setMessage(
         'A configuração Firebase Web está ausente. Contate o responsável pela implantação.',
       );
@@ -98,7 +101,7 @@ export default function CloudLoginPreview() {
     }
     setBusy(true);
     try {
-      await sendPasswordResetEmail(firebaseAuth, email.trim());
+      await sendPasswordResetEmail(auth, email.trim());
       setMessage(recoverySuccessMessage());
     } catch (error) {
       setMessage(recoveryErrorMessage(error));
@@ -108,11 +111,12 @@ export default function CloudLoginPreview() {
   }
 
   async function logout() {
-    if (!firebaseAuth) return;
+    const auth = getFirebaseAuth();
+    if (!auth) return;
     setBusy(true);
     setMessage('');
     try {
-      await signOut(firebaseAuth);
+      await signOut(auth);
     } catch {
       setMessage('Não foi possível encerrar a sessão agora. Tente novamente.');
     } finally {
