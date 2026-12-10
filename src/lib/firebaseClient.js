@@ -33,8 +33,14 @@ export const firebaseApp = firebaseConfigured
   ? (getApps().find(app => app.name === '[DEFAULT]') ?? initializeApp(firebaseConfig))
   : null;
 
-// Initialize the app above before obtaining Auth or Firestore instances.
-export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
+// Initialize the app above before obtaining the Firestore instance.
 export const firestore = firebaseApp ? getFirestore(firebaseApp) : null;
+
+let firebaseAuth;
+export function getFirebaseAuth() {
+  if (!firebaseApp) return null;
+  firebaseAuth ??= getAuth(firebaseApp);
+  return firebaseAuth;
+}
 
 export { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut };

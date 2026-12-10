@@ -1,13 +1,14 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { isCloudAdmin, loadCloudProfile } from './cloudAccess.js';
-import { firebaseAuth, firestore } from './firebaseClient.js';
+import { firestore, getFirebaseAuth } from './firebaseClient.js';
 
 const TRANSACTION_CONCURRENCY = 20;
 
 export { prepareLocalMigration } from './firestoreMigrationPlan.js';
 
 async function assertAdmin(user) {
-  if (!user?.uid || user.uid !== firebaseAuth.currentUser?.uid) {
+  const auth = getFirebaseAuth();
+  if (!user?.uid || user.uid !== auth?.currentUser?.uid) {
     throw new Error('Sessão Firebase inválida. Entre novamente.');
   }
   const profile = await loadCloudProfile(user);

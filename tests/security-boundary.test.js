@@ -49,10 +49,10 @@ test('o build padrão não inclui a aplicação legada', () => {
 
 test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro client-side', () => {
   const login = read('src/components/CloudLoginPreview.jsx');
-  assert.match(login, /signInWithEmailAndPassword\(firebaseAuth/);
-  assert.match(login, /sendPasswordResetEmail\(firebaseAuth/);
+  assert.match(login, /signInWithEmailAndPassword\(auth/);
+  assert.match(login, /sendPasswordResetEmail\(auth/);
   assert.doesNotMatch(login, /createUserWithEmailAndPassword/);
-  assert.match(login, /onAuthStateChanged\(firebaseAuth/);
+  assert.match(login, /onAuthStateChanged\(auth/);
   assert.match(read('index.html'), /Nexus TI — Entrar/);
 });
 
@@ -116,12 +116,15 @@ test('telas secundárias e Firebase usam carregamento dividido sem elevar o limi
   assert.match(app, /<Suspense/);
   assert.match(login, /lazy\(\(\) => import\('\.\/CloudMigrationPanel\.jsx'\)\)/);
   assert.match(vite, /manualChunks/);
-  assert.match(vite, /firebase-firestore/);
-  assert.match(vite, /firebase-auth-app/);
+  assert.match(vite, /return 'firebase'/);
+  assert.match(vite, /dedupe: \['@firebase\/app'\]/);
+  assert.doesNotMatch(vite, /firebase-firestore|firebase-auth-app/);
   assert.match(vite, /react-vendor/);
   assert.match(firebaseClient, /initializeApp\(firebaseConfig\)/);
-  assert.match(firebaseClient, /firebaseAuth = firebaseApp \? getAuth\(firebaseApp\)/);
+  assert.match(firebaseClient, /export function getFirebaseAuth\(\)[\s\S]*?getAuth\(firebaseApp\)/);
   assert.match(login, /onAuthStateChanged,[\s\S]*from '\.\.\/lib\/firebaseClient\.js'/);
+  assert.match(login, /const auth = getFirebaseAuth\(\)/);
+  assert.doesNotMatch(firebaseClient, /export const firebaseAuth = .*getAuth/);
   assert.doesNotMatch(login, /from 'firebase\/auth'/);
   assert.doesNotMatch(vite, /chunkSizeWarningLimit/);
 });

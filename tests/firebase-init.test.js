@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import React from 'react';
+import test from 'node:test';
+import { renderToString } from 'react-dom/server';
+import { createServer } from 'vite';
+
+test('Firebase app initialization precedes lazy Auth creation with one canonical app module', async t => {
+  process.env.VITE_FIREBASE_API_KEY = 'preview-fake';
+  process.env.VITE_FIREBASE_AUTH_DOMAIN = 'preview.invalid';
+  process.env.VITE_FIREBASE_PROJECT_ID = 'preview-fake';
+  process.env.VITE_FIREBASE_STORAGE_BUCKET = 'preview.invalid';
+  process.env.VITE_FIREBASE_MESSAGING_SENDER_ID = '123456789';
+  process.env.VITE_FIREBASE_APP_ID = '1:123456789:web:previewfake';
+
+  const server = await createServer({
+    configFile: './vite.config.js',
+    server: { middlewareMode: true },
+    ssr: { noExternal: ['firebase', '@firebase'] },
+    appType: 'custom',
+  });
+  t.after(() => server.close());
+
+  const firebaseClientSource = readFileSync(
+    new URL('../src/lib/firebaseClient.js', import.meta.url),
+    'utf8',
+  );
+  const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(packageJson.overrides['@firebase/app'], '0.16.7');
+  assert.match(firebaseClientSource, /from ['"]firebase\/app['"]/);
+  assert.doesNotMatch(firebaseClientSource, /from ['"]@firebase\/app['"]/);
+
+  const firebaseClient = await server.ssrLoadModule('/src/lib/firebaseClient.js');
+  assert.equal(firebaseClient.firebaseConfigured, true);
+  assert.ok(firebaseClient.firebaseApp, 'Firebase app is initialized when the client module loads');
+  assert.doesNotThrow(() => firebaseClient.getFirebaseAuth());
+  assert.ok(firebaseClient.getFirebaseAuth(), 'Auth is created lazily after app initialization');
+
+  const { default: CloudLoginPreview } = await server.ssrLoadModule(
+    '/src/components/CloudLoginPreview.jsx',
+  );
+  const html = renderToString(React.createElement(CloudLoginPreview));
+  assert.match(html, /Entrar no Nexus TI/);
+});
