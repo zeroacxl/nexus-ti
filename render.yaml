@@ -3,9 +3,11 @@ services:
     name: nexus-ti-login
     runtime: static
     branch: main
-    buildCommand: npm install && npm run build
+    buildCommand: npm run build
     staticPublishPath: ./dist
     envVars:
+      - key: NODE_VERSION
+        value: 24.12.0
       - key: VITE_FIREBASE_API_KEY
         sync: false
       - key: VITE_FIREBASE_AUTH_DOMAIN
