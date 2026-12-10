@@ -56,6 +56,19 @@ test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro clien
   assert.match(read('index.html'), /Nexus TI — Entrar/);
 });
 
+test('login abre o painel sem aguardar perfil e oferece importação administrativa dentro do painel', () => {
+  const login = read('src/components/CloudLoginPreview.jsx');
+  const app = read('src/App.jsx');
+  const storage = read('src/lib/storage.js');
+  assert.match(login, /setUser\(credential\.user\)/);
+  assert.match(login, /if \(user\) \{\s*return \(\s*<App/);
+  assert.doesNotMatch(login, /Autenticação confirmada|profileState/);
+  assert.match(app, /cloudUser && canImportBackup && backupImportPanel/);
+  assert.match(app, /cloudBackupOpen && canImportBackup && backupImportPanel/);
+  assert.match(app, /onCloudLogout/);
+  assert.match(storage, /const database = bancoVazio\(\)/);
+});
+
 test('configuração Firebase Web vem do ambiente e Render publica a branch main com Node compatível', () => {
   const client = read('src/lib/firebaseClient.js');
   const blueprint = read('render.yaml');
@@ -97,8 +110,9 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
   const login = read('src/components/CloudLoginPreview.jsx');
   const panel = read('src/components/CloudMigrationPanel.jsx');
   const migration = read('src/lib/firestoreMigration.js');
-  assert.match(login, /profileState === 'active' && isCloudAdmin\(profile\)/);
+  assert.match(login, /setCanImportBackup\(isCloudAdmin\(profile\)\)/);
   assert.match(panel, /window\.confirm/);
+  assert.match(panel, /disabled={!canImport/);
   assert.match(panel, /file\.text\(\)/);
   assert.match(migration, /isCloudAdmin\(profile\)/);
   assert.match(migration, /runTransaction/);

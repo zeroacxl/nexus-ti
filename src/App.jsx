@@ -28,6 +28,7 @@ import {
   Copy,
   Wifi,
   UserRoundCheck,
+  LogOut,
   Volume2,
   X,
 } from 'lucide-react';
@@ -124,7 +125,12 @@ function download(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 500);
 }
 
-export default function App() {
+export default function App({
+  cloudUser = null,
+  onCloudLogout,
+  canImportBackup = false,
+  backupImportPanel = null,
+} = {}) {
   const [db, setDb] = useState(loadDB);
   const [page, setPage] = useState('contagem');
   const [networkUrl, setNetworkUrl] = useState('');
@@ -132,6 +138,7 @@ export default function App() {
   const [realtimeAlert, setRealtimeAlert] = useState(null);
   const [notifications, setNotifications] = useState(loadNotificationHistory);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [cloudBackupOpen, setCloudBackupOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [appInstalled, setAppInstalled] = useState(
@@ -1023,7 +1030,7 @@ export default function App() {
             </div>
           </div>
           <div className="top-actions">
-            {userSession && (
+            {userSession && !cloudUser && (
               <div
                 className={`user-session ${userSession.mode === 'external' ? 'external' : 'local'}`}
                 title={
@@ -1079,6 +1086,27 @@ export default function App() {
                 <Smartphone />
               </button>
             )}
+            {cloudUser && canImportBackup && backupImportPanel && (
+              <button
+                className={`icon-btn ${cloudBackupOpen ? 'active' : ''}`}
+                title="Importar backup para o Firestore"
+                aria-label="Importar backup para o Firestore"
+                aria-expanded={cloudBackupOpen}
+                onClick={() => setCloudBackupOpen(open => !open)}
+              >
+                <Upload />
+              </button>
+            )}
+            {cloudUser && (
+              <button
+                className="icon-btn"
+                title={`Sair da conta ${cloudUser.email || ''}`}
+                aria-label="Sair da conta Firebase"
+                onClick={onCloudLogout}
+              >
+                <LogOut />
+              </button>
+            )}
             <button
               className={`icon-btn notification ${notificationOpen ? 'active' : ''}`}
               title="Abrir histórico de notificações"
@@ -1094,6 +1122,24 @@ export default function App() {
             <div className="avatar">TI</div>
           </div>
         </header>
+
+        {cloudBackupOpen && canImportBackup && backupImportPanel && (
+          <section className="cloud-backup-drawer" aria-label="Importar backup para o Firestore">
+            <div className="cloud-backup-drawer-header">
+              <h2>Importar backup</h2>
+              <button
+                className="icon-btn"
+                type="button"
+                title="Fechar importação de backup"
+                aria-label="Fechar importação de backup"
+                onClick={() => setCloudBackupOpen(false)}
+              >
+                <X />
+              </button>
+            </div>
+            {backupImportPanel}
+          </section>
+        )}
 
         {notificationOpen && (
           <aside className="notification-center" aria-label="Histórico de notificações">
