@@ -1,6 +1,7 @@
 import { bancoVazio, chaveMesDeData } from './core.js';
 import { sanitizeDatabase } from './databaseSanitizer.js';
 import { loadLocalDatabase, saveLocalDatabase } from './localDatabase.js';
+import { requestApiJson } from './apiClient.js';
 
 export const LS_KEY = 'contagemTI_v1';
 
@@ -43,9 +44,7 @@ export async function loadLocalDB() {
 
 export async function loadServerDB() {
   try {
-    const response = await fetch('/api/v1/db', { cache: 'no-store' });
-    if (!response.ok) return null;
-    const database = await response.json();
+    const database = await requestApiJson('/api/v1/db', { cache: 'no-store' });
     return database?.config && database?.contagens ? sanitizeDatabase(database) : null;
   } catch {
     return null;

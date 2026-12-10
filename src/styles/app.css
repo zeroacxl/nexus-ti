@@ -191,24 +191,6 @@ main {
   align-items: center;
   gap: 12px;
 }
-.cloud-admin-action {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-  color: #354158;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.cloud-admin-action:hover {
-  border-color: #b7c8e1;
-  background: #f7faff;
-}
 .cloud-admin-profile-warning {
   margin: 12px 32px 0;
   padding: 12px 16px;
@@ -218,10 +200,6 @@ main {
   color: #82520b;
   font-size: 13px;
   line-height: 1.5;
-}
-.cloud-admin-action svg {
-  width: 18px;
-  height: 18px;
 }
 .cloud-admin-drawer {
   margin: 16px 32px;
@@ -1510,14 +1488,6 @@ code,
   }
   .top-actions {
     gap: 5px;
-  }
-  .cloud-admin-action {
-    width: auto;
-    min-width: 40px;
-    justify-content: center;
-    gap: 5px;
-    padding: 0 8px;
-    font-size: 11px;
   }
   .cloud-admin-profile-warning {
     margin: 10px;

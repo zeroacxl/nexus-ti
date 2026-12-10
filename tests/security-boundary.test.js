@@ -123,14 +123,18 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
 test('criação de usuários é exclusiva do admin e preserva a sessão usando um app secundário', () => {
   const login = read('src/components/CloudLoginPreview.jsx');
   const app = read('src/App.jsx');
+  const settings = read('src/pages/SettingsPage.jsx');
   const panel = read('src/components/CloudUserCreationPanel.jsx');
   const service = read('src/lib/cloudUserAdmin.js');
   const profileAccess = read('src/lib/cloudAccess.js');
   const styles = read('src/styles/app.css');
   assert.match(login, /lazy\(\(\) => import\('\.\/CloudUserCreationPanel\.jsx'\)\)/);
   assert.match(login, /canManageUsers=\{isAdmin\}/);
-  assert.match(app, /cloudUser && canManageUsers && userCreationPanel/);
-  assert.match(app, /aria-label="Criar usuário"/);
+  assert.match(app, /canManageUsers=\{Boolean\(cloudUser && canManageUsers\)\}/);
+  assert.match(settings, /canManageUsers && userCreationPanel/);
+  assert.match(settings, /<h3 id="settings-users-title">Usuários<\/h3>/);
+  assert.match(settings, /Criar usuário/);
+  assert.doesNotMatch(app, /cloud-admin-action/);
   assert.match(panel, /type="email"/);
   assert.match(panel, /minLength=\{6\}/);
   assert.match(panel, /password !== passwordConfirmation/);

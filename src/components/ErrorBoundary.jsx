@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, DatabaseBackup, RefreshCw } from 'lucide-react';
 import { sanitizeDatabase } from '../lib/databaseSanitizer.js';
 import { debugLog } from '../lib/debugLogger.js';
+import { requestApiJson } from '../lib/apiClient.js';
 
 const STORAGE_KEY = 'contagemTI_v1';
 
@@ -40,8 +41,11 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ recovering: true });
     try {
       let source = null;
-      const response = await fetch('/api/v1/db', { cache: 'no-store' });
-      if (response.ok) source = await response.json();
+      try {
+        source = await requestApiJson('/api/v1/db', { cache: 'no-store' });
+      } catch {
+        // Recover from local IndexedDB/localStorage when the legacy API is offline or returns HTML.
+      }
       if (!source?.config) source = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       const safeDatabase = sanitizeDatabase(source);
       localStorage.setItem(`${STORAGE_KEY}_backup_${Date.now()}`, JSON.stringify(source));
