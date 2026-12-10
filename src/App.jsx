@@ -55,7 +55,12 @@ const TermPage = lazy(() => import('./pages/TermPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const DebugPage = lazy(() => import('./pages/DebugPage'));
 const TransferPage = lazy(() => import('./pages/TransferPage'));
-import { loadDB, loadLocalDB, loadServerDB, saveDB } from './lib/storage';
+import { loadDB, loadLocalDB, loadServerDB, saveDB, saveDBToServer } from './lib/storage';
+import {
+  deleteMachineFromFirestore,
+  explainFirestoreInventoryError,
+  saveMachineToFirestore,
+} from './lib/firestoreInventory.js';
 import {
   agruparPorLocal,
   listarLocais,
@@ -128,6 +133,7 @@ function download(name, data, type) {
 
 export default function App({
   cloudUser = null,
+  adminProfileError = '',
   onCloudLogout,
   canImportBackup = false,
   backupImportPanel = null,
@@ -588,7 +594,7 @@ export default function App({
     minimumLength: 3,
     intervalLimit: 120,
   });
-  const saveItem = () => {
+  const saveItem = async () => {
     if (!form?.tipo || (!form.serial && !form.patrimonio)) {
       setToast('Informe o tipo e a identificação');
       return;
@@ -618,6 +624,15 @@ export default function App({
         local: '',
         habilitado: true,
       });
+    try {
+      // Mantém a API para o modo local quando ela está ativa. Em produção ou sem API,
+      // grava diretamente no Firestore, sem interpretar respostas HTML como JSON.
+      const savedByLegacyApi = !import.meta.env.PROD && (await saveDBToServer(next));
+      if (!savedByLegacyApi) await saveMachineToFirestore(item, month);
+    } catch (error) {
+      setToast(explainFirestoreInventoryError(error));
+      return;
+    }
     updateLocal(form.local || location);
     commit(next, editing ? 'Ativo atualizado' : 'Ativo adicionado');
     if (!editing && form._scanSource) {
@@ -755,10 +770,16 @@ export default function App({
       detail: 'Essa operação não remove locais, termos ou configurações.',
       confirmLabel: 'Excluir equipamento',
       variant: 'danger',
-      onConfirm: () => {
+      onConfirm: async () => {
         const next = structuredClone(db);
         next.contagens[month].itens = items.filter(current => current.id !== id);
-        commit(next, 'Ativo excluído');
+        try {
+          const savedByLegacyApi = !import.meta.env.PROD && (await saveDBToServer(next));
+          if (!savedByLegacyApi) await deleteMachineFromFirestore(id, month);
+          commit(next, 'Ativo excluído');
+        } catch (error) {
+          setToast(explainFirestoreInventoryError(error));
+        }
       },
     });
   };
@@ -1144,6 +1165,12 @@ export default function App({
             <div className="avatar">TI</div>
           </div>
         </header>
+
+        {cloudUser && adminProfileError && (
+          <div className="cloud-admin-profile-warning" role="alert">
+            {adminProfileError}
+          </div>
+        )}
 
         {cloudBackupOpen && canImportBackup && backupImportPanel && (
           <section className="cloud-admin-drawer" aria-label="Importar backup para o Firestore">

@@ -23,6 +23,7 @@ const CloudUserCreationPanel = lazy(() => import('./CloudUserCreationPanel.jsx')
 export default function CloudLoginPreview() {
   const [user, setUser] = useState(undefined);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminProfileError, setAdminProfileError] = useState('');
   const profileCheckId = useRef(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -42,17 +43,25 @@ export default function CloudLoginPreview() {
       const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
       setIsAdmin(false);
+      setAdminProfileError('');
       if (!authenticatedUser) return;
 
-      // Profile lookup only decides whether to show the import option; it never gates the dashboard.
+      // Profile lookup gates administrator-only tools, but never blocks the dashboard itself.
       loadCloudProfile(authenticatedUser)
         .then(profile => {
           if (current && profileCheckId.current === checkId) {
             setIsAdmin(isCloudAdmin(profile));
           }
         })
-        .catch(() => {
-          if (current && profileCheckId.current === checkId) setIsAdmin(false);
+        .catch(error => {
+          if (current && profileCheckId.current === checkId) {
+            setIsAdmin(false);
+            setAdminProfileError(
+              error?.code === 'permission-denied'
+                ? 'Não foi possível ler seu perfil no Firestore. As regras precisam permitir a leitura de perfis/{uid}; os controles administrativos permanecerão ocultos até a validação.'
+                : 'Não foi possível verificar seu perfil de administrador no Firestore. Verifique a conexão e tente novamente.',
+            );
+          }
         });
     });
 
@@ -127,6 +136,7 @@ export default function CloudLoginPreview() {
     return (
       <App
         cloudUser={user}
+        adminProfileError={adminProfileError}
         onCloudLogout={logout}
         canImportBackup={isAdmin}
         canManageUsers={isAdmin}

@@ -16,15 +16,24 @@ export function loadDB() {
   return sanitizeDatabase(database);
 }
 
+export async function saveDBToServer(database) {
+  try {
+    const response = await fetch('/api/v1/db', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sanitizeDatabase(database)),
+    });
+    return response.ok && response.headers.get('content-type')?.includes('application/json');
+  } catch {
+    return false;
+  }
+}
+
 export function saveDB(database) {
   const safeDatabase = sanitizeDatabase(database);
   localStorage.setItem(LS_KEY, JSON.stringify(safeDatabase));
   saveLocalDatabase(safeDatabase).catch(() => {});
-  fetch('/api/v1/db', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(safeDatabase),
-  }).catch(() => {});
+  saveDBToServer(safeDatabase).catch(() => {});
 }
 
 export async function loadLocalDB() {
