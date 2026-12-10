@@ -8,7 +8,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from '../lib/firebaseClient.js';
-import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
+import { isCloudAdmin, subscribeCloudProfile } from '../lib/cloudAccess.js';
 import {
   loginErrorMessage,
   recoveryErrorMessage,
@@ -34,39 +34,44 @@ export default function CloudLoginPreview() {
     const auth = getFirebaseAuth();
     if (!firebaseConfigured || !auth) {
       setUser(null);
+      setIsAdmin(false);
       return undefined;
     }
 
     let current = true;
+    let stopProfileSubscription = () => {};
     const unsubscribe = onAuthStateChanged(auth, authenticatedUser => {
       if (!current) return;
+      stopProfileSubscription();
       const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
       setIsAdmin(false);
       setAdminProfileError('');
       if (!authenticatedUser) return;
 
-      // Profile lookup gates administrator-only tools, but never blocks the dashboard itself.
-      loadCloudProfile(authenticatedUser)
-        .then(profile => {
-          if (current && profileCheckId.current === checkId) {
-            setIsAdmin(isCloudAdmin(profile));
-          }
-        })
-        .catch(error => {
-          if (current && profileCheckId.current === checkId) {
-            setIsAdmin(false);
-            setAdminProfileError(
-              error?.code === 'permission-denied'
-                ? 'Não foi possível ler seu perfil no Firestore. As regras precisam permitir a leitura de perfis/{uid}; os controles administrativos permanecerão ocultos até a validação.'
-                : 'Não foi possível verificar seu perfil de administrador no Firestore. Verifique a conexão e tente novamente.',
-            );
-          }
-        });
+      // Firestore Listen keeps role changes current; if blocked, subscribeCloudProfile retries with getDocs.
+      stopProfileSubscription = subscribeCloudProfile(
+        authenticatedUser,
+        profile => {
+          if (!current || profileCheckId.current !== checkId) return;
+          setIsAdmin(isCloudAdmin(profile));
+          setAdminProfileError('');
+        },
+        error => {
+          if (!current || profileCheckId.current !== checkId) return;
+          setIsAdmin(false);
+          setAdminProfileError(
+            error?.code === 'permission-denied'
+              ? 'Não foi possível ler seu perfil no Firestore. As regras precisam permitir a leitura de perfis/{uid}; os controles administrativos permanecerão ocultos até a validação.'
+              : 'Não foi possível verificar seu perfil de administrador no Firestore. Verifique a conexão e tente novamente.',
+          );
+        },
+      );
     });
 
     return () => {
       current = false;
+      stopProfileSubscription();
       unsubscribe();
     };
   }, []);

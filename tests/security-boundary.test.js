@@ -151,7 +151,9 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   );
   assert.match(service, /loadCloudProfile\(requester\)/);
   assert.match(service, /deleteApp\(secondaryApp\)/);
-  assert.match(profileAccess, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
+  assert.match(profileAccess, /getDocs\(profileQuery\(user\.uid\)\)/);
+  assert.match(profileAccess, /collection\(firestore, 'perfis'\)/);
+  assert.match(profileAccess, /where\(documentId\(\), '==', uid\)/);
   assert.match(profileAccess, /data\.ativo !== true/);
   assert.match(profileAccess, /profile\?\.perfil === 'admin'/);
   assert.match(login, /setIsAdmin\(isCloudAdmin\(profile\)\)/);
