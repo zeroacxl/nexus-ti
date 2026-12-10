@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, Database, HardDrive, RefreshCw, Server, Users } from 'lucide-react';
 import { localDatabaseHealth } from '../lib/localDatabase.js';
+import { requestApiJson } from '../lib/apiClient.js';
 
 export default function HealthPage() {
   const [state, setState] = useState({
@@ -14,10 +15,10 @@ export default function HealthPage() {
   const refresh = useCallback(async () => {
     setState(current => ({ ...current, loading: true }));
     const [serverResult, metricsResult, localResult, accessResult] = await Promise.allSettled([
-      fetch('/api/v1/ready', { cache: 'no-store' }).then(response => response.json()),
-      fetch('/api/v1/metrics', { cache: 'no-store' }).then(response => response.json()),
+      requestApiJson('/api/v1/ready', { cache: 'no-store' }),
+      requestApiJson('/api/v1/metrics', { cache: 'no-store' }),
       localDatabaseHealth(),
-      fetch('/api/v1/access-clients', { cache: 'no-store' }).then(response => response.json()),
+      requestApiJson('/api/v1/access-clients', { cache: 'no-store' }),
     ]);
     setState({
       loading: false,

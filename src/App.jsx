@@ -28,7 +28,6 @@ import {
   Copy,
   Wifi,
   UserRoundCheck,
-  UserPlus,
   LogOut,
   Volume2,
   X,
@@ -56,6 +55,7 @@ const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const DebugPage = lazy(() => import('./pages/DebugPage'));
 const TransferPage = lazy(() => import('./pages/TransferPage'));
 import { loadDB, loadLocalDB, loadServerDB, saveDB, saveDBToServer } from './lib/storage';
+import { requestApiJson } from './lib/apiClient.js';
 import {
   deleteMachineFromFirestore,
   explainFirestoreInventoryError,
@@ -148,7 +148,6 @@ export default function App({
   const [notifications, setNotifications] = useState(loadNotificationHistory);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [cloudBackupOpen, setCloudBackupOpen] = useState(false);
-  const [userCreationOpen, setUserCreationOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [appInstalled, setAppInstalled] = useState(
@@ -251,14 +250,12 @@ export default function App({
         saveDB(aplicarValidacaoAutomaticaMensal(source, new Date()).database);
       }
     });
-    fetch('/api/info', { cache: 'no-store' })
-      .then(r => r.json())
+    requestApiJson('/api/info', { cache: 'no-store' })
       .then(info =>
         setNetworkUrl(info.externo || info.rede?.[0] || info.local || window.location.origin),
       )
       .catch(() => setNetworkUrl(window.location.origin));
-    fetch('/api/v1/session', { cache: 'no-store' })
-      .then(response => response.json())
+    requestApiJson('/api/v1/session', { cache: 'no-store' })
       .then(setUserSession)
       .catch(() =>
         setUserSession({
@@ -287,11 +284,9 @@ export default function App({
     let timer;
     const poll = async () => {
       try {
-        const response = await fetch(`/api/v1/events?since=${realtimeCursor.current}`, {
+        const result = await requestApiJson(`/api/v1/events?since=${realtimeCursor.current}`, {
           cache: 'no-store',
         });
-        if (!response.ok) throw new Error('Eventos indisponíveis');
-        const result = await response.json();
         realtimeCursor.current = Number(result.latest) || realtimeCursor.current;
         if (result.events?.length) {
           const latestEvent = result.events.at(-1);
@@ -731,7 +726,7 @@ export default function App({
       return;
     }
     try {
-      const response = await fetch('/api/v1/replacements', {
+      const result = await requestApiJson('/api/v1/replacements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -742,18 +737,18 @@ export default function App({
           reason: replacement.reason || '',
         }),
       });
-      const result = await response.json();
-      if (response.ok && result.db) {
+      if (result.db) {
         setDb(result.db);
         setToast(`Equipamento substituído automaticamente por ${code}`);
         setReplacement(null);
         return;
       }
-      if (response.status !== 404 && result.error) {
-        setToast(result.error);
+    } catch (error) {
+      if (error.status && error.status !== 404 && error.status < 500) {
+        setToast(error.message);
         return;
       }
-    } catch {}
+    }
     try {
       const result = applyReplacement(db, month, replacement);
       commit(result.database, `Equipamento substituído automaticamente por ${result.code}`);
@@ -925,13 +920,12 @@ export default function App({
   const transferAssets = async (itemIds, destination, reason) => {
     const payload = { month, itemIds, destination, reason };
     try {
-      const response = await fetch('/api/v1/transfers', {
+      const result = await requestApiJson('/api/v1/transfers', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const result = await response.json();
-      if (response.ok && result.db) {
+      if (result.db) {
         setDb(result.db);
         debugLog('info', 'transfer.completed', 'Transferência concluída pela API', {
           destination,
@@ -1119,25 +1113,9 @@ export default function App({
                 aria-expanded={cloudBackupOpen}
                 onClick={() => {
                   setCloudBackupOpen(open => !open);
-                  setUserCreationOpen(false);
                 }}
               >
                 <Upload />
-              </button>
-            )}
-            {cloudUser && canManageUsers && userCreationPanel && (
-              <button
-                className="cloud-admin-action"
-                title="Criar um usuário administrador"
-                aria-label="Criar usuário"
-                aria-expanded={userCreationOpen}
-                onClick={() => {
-                  setUserCreationOpen(open => !open);
-                  setCloudBackupOpen(false);
-                }}
-              >
-                <UserPlus />
-                <span>Criar usuário</span>
               </button>
             )}
             {cloudUser && (
@@ -1187,24 +1165,6 @@ export default function App({
               </button>
             </div>
             {backupImportPanel}
-          </section>
-        )}
-
-        {userCreationOpen && canManageUsers && userCreationPanel && (
-          <section className="cloud-admin-drawer" aria-label="Criar usuário administrador">
-            <div className="cloud-admin-drawer-header">
-              <h2>Gerenciar usuários</h2>
-              <button
-                className="icon-btn"
-                type="button"
-                title="Fechar criação de usuário"
-                aria-label="Fechar criação de usuário"
-                onClick={() => setUserCreationOpen(false)}
-              >
-                <X />
-              </button>
-            </div>
-            {userCreationPanel}
           </section>
         )}
 
@@ -1490,6 +1450,8 @@ export default function App({
               onConfirm={askConfirmation}
               onInstallApp={() => (installPrompt ? installApplication() : setInstallHelpOpen(true))}
               appInstalled={Boolean(appInstalled)}
+              canManageUsers={Boolean(cloudUser && canManageUsers)}
+              userCreationPanel={userCreationPanel}
             />
           )}
         </Suspense>

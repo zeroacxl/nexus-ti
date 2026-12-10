@@ -12,8 +12,10 @@ import {
   Smartphone,
   Trash2,
   Upload,
+  Users,
 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
+import { requestApiJson } from '../lib/apiClient.js';
 
 export default function SettingsPage({
   db,
@@ -28,6 +30,8 @@ export default function SettingsPage({
   onConfirm,
   onInstallApp,
   appInstalled,
+  canManageUsers = false,
+  userCreationPanel = null,
 }) {
   const [sector, setSector] = useState('');
   const [resetAllOpen, setResetAllOpen] = useState(false);
@@ -40,8 +44,10 @@ export default function SettingsPage({
   });
   const [storagePath, setStoragePath] = useState('');
   const [storageMessage, setStorageMessage] = useState('');
+  const [storageApiUnavailable, setStorageApiUnavailable] = useState(false);
   const [browser, setBrowser] = useState(null);
   const [savingStorage, setSavingStorage] = useState(false);
+  const [userCreationOpen, setUserCreationOpen] = useState(false);
   const set = (key, value) =>
     setDb(current => ({ ...current, config: { ...current.config, [key]: value } }));
   const locations = useMemo(
@@ -60,25 +66,35 @@ export default function SettingsPage({
   );
 
   useEffect(() => {
-    fetch('/api/v1/storage', { cache: 'no-store' })
-      .then(response => response.json())
+    let active = true;
+    requestApiJson('/api/v1/storage', { cache: 'no-store' })
       .then(result => {
+        if (!active) return;
         setStorage(result);
         setStoragePath(result.basePath || '');
+        setStorageApiUnavailable(false);
       })
-      .catch(() => setStorageMessage('Não foi possível consultar a pasta do servidor.'));
+      .catch(() => {
+        if (!active) return;
+        setStorage({ configured: false, available: false, basePath: '', nexusPath: '' });
+        setStorageApiUnavailable(true);
+        setStorageMessage('Não foi possível consultar a pasta do servidor. Pasta indisponível.');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const browseStorage = async path => {
     setStorageMessage('');
     try {
       const query = path ? `?path=${encodeURIComponent(path)}` : '';
-      const response = await fetch(`/api/v1/storage/browse${query}`, { cache: 'no-store' });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Pasta indisponível.');
+      const result = await requestApiJson(`/api/v1/storage/browse${query}`, { cache: 'no-store' });
+      setStorageApiUnavailable(false);
       setBrowser(result);
       if (result.current) setStoragePath(result.current);
     } catch (error) {
+      setStorageApiUnavailable(true);
       setStorageMessage(error.message);
     }
   };
@@ -87,20 +103,20 @@ export default function SettingsPage({
     setSavingStorage(true);
     setStorageMessage('');
     try {
-      const response = await fetch('/api/v1/storage', {
+      const result = await requestApiJson('/api/v1/storage', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ basePath: storagePath }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Não foi possível configurar a pasta.');
       setStorage({ configured: true, available: true, ...result });
+      setStorageApiUnavailable(false);
       setStoragePath(result.basePath);
       setBrowser(null);
       setStorageMessage(
         `Destino alterado. ${result.copiedFiles} arquivo(s) existente(s) copiado(s). Novos dados e documentos serão salvos em ${result.nexusPath}.`,
       );
     } catch (error) {
+      setStorageApiUnavailable(true);
       setStorageMessage(error.message);
     } finally {
       setSavingStorage(false);
@@ -189,6 +205,34 @@ export default function SettingsPage({
         </div>
       </section>
 
+      {canManageUsers && userCreationPanel && (
+        <section
+          className="settings-card settings-users-card"
+          aria-labelledby="settings-users-title"
+        >
+          <header>
+            <i>
+              <Users />
+            </i>
+            <div>
+              <h3 id="settings-users-title">Usuários</h3>
+              <p>Criação de contas administrativas do Nexus TI</p>
+            </div>
+          </header>
+          <div className="settings-actions">
+            <button
+              className="primary"
+              type="button"
+              aria-expanded={userCreationOpen}
+              onClick={() => setUserCreationOpen(open => !open)}
+            >
+              {userCreationOpen ? 'Fechar' : 'Criar usuário'}
+            </button>
+          </div>
+          {userCreationOpen && <div className="settings-user-form">{userCreationPanel}</div>}
+        </section>
+      )}
+
       <section className="settings-card mobile-app-card">
         <header>
           <i>
@@ -226,7 +270,11 @@ export default function SettingsPage({
         </header>
         <div className="storage-status">
           <b className={storage.available ? 'available' : ''}>
-            {storage.available ? 'Pasta ativa' : 'Pasta externa ainda não configurada'}
+            {storageApiUnavailable
+              ? 'Pasta indisponível (servidor sem resposta)'
+              : storage.available
+                ? 'Pasta ativa'
+                : 'Pasta externa ainda não configurada'}
           </b>
           {storage.nexusPath && <span>Arquivos do Nexus TI: {storage.nexusPath}</span>}
         </div>

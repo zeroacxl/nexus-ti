@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Bug, Download, Laptop, Network, RefreshCw, Trash2 } from 'lucide-react';
 import { clearDebugEntries, getDebugEntries, subscribeDebug } from '../lib/debugLogger.js';
+import { requestApiJson } from '../lib/apiClient.js';
 
 function downloadDiagnostics(entries, access) {
   const payload = {
@@ -26,9 +27,8 @@ export default function DebugPage() {
 
   const refreshAccess = async () => {
     try {
-      const response = await fetch('/api/v1/access-clients', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Falha ao consultar acessos');
-      setAccess({ ...(await response.json()), loading: false });
+      const result = await requestApiJson('/api/v1/access-clients', { cache: 'no-store' });
+      setAccess({ ...result, loading: false });
     } catch {
       setAccess(current => ({ ...current, loading: false, error: true }));
     }
