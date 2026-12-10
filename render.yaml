@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: nexus-ti-login-test
+    runtime: static
+    branch: arena/1c2f26e5-nexus-ti
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
