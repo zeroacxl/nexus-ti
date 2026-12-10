@@ -55,7 +55,11 @@ export default function CloudLoginPreview() {
         profile => {
           if (!current || profileCheckId.current !== checkId) return;
           setIsAdmin(isCloudAdmin(profile));
-          setAdminProfileError('');
+          setAdminProfileError(
+            profile
+              ? ''
+              : 'Esta conta não possui um perfil ativo autorizado em perfis/{uid}. Confira se o documento existe e contém perfil admin/usuario e ativo true.',
+          );
         },
         error => {
           if (!current || profileCheckId.current !== checkId) return;

@@ -1,4 +1,13 @@
-import { collection, doc, documentId, getDocs, onSnapshot, query, where } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  documentId,
+  getDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  where,
+} from 'firebase/firestore';
 import { firestore } from './firebaseClient.js';
 
 const allowedRoles = new Set(['admin', 'usuario']);
@@ -18,13 +27,25 @@ function profileQuery(uid) {
   return query(collection(firestore, 'perfis'), where(documentId(), '==', uid));
 }
 
-/** One-shot read used for initial access checks and as a fallback when Listen is blocked. */
+async function loadCloudProfileWithGetDocs(user) {
+  const snapshot = await getDocs(profileQuery(user.uid));
+  return profileFromData(user, snapshot.docs[0]?.data());
+}
+
+/** Reads the exact profile document, then uses a one-time query if the read transport fails. */
 export async function loadCloudProfile(user) {
   if (!user?.uid) return null;
   if (!firestore) throw new Error('Firestore não está configurado neste ambiente.');
-  const snapshot = await getDocs(profileQuery(user.uid));
-  const profile = snapshot.docs[0]?.data();
-  return profileFromData(user, profile);
+  try {
+    const snapshot = await getDoc(doc(firestore, 'perfis', user.uid));
+    return profileFromData(user, snapshot.exists() ? snapshot.data() : null);
+  } catch (error) {
+    try {
+      return await loadCloudProfileWithGetDocs(user);
+    } catch {
+      throw error;
+    }
+  }
 }
 
 /** Watches an authenticated profile, then falls back to a one-time getDocs read on listener errors. */
@@ -47,7 +68,7 @@ export function subscribeCloudProfile(user, onProfile, onError = () => {}) {
     fallbackStarted = true;
     unsubscribe();
     try {
-      const profile = await loadCloudProfile(user);
+      const profile = await loadCloudProfileWithGetDocs(user);
       if (!stopped) onProfile(profile);
     } catch (error) {
       if (!stopped) onError(error || listenerError);

@@ -63,6 +63,7 @@ test('produção evita /api/v1/db e o listener Firestore cai para getDocs', () =
   assert.match(storage, /if \(import\.meta\.env\.PROD\) return false/);
   assert.match(storage, /if \(import\.meta\.env\.PROD\) return null/);
   assert.match(recovery, /if \(!import\.meta\.env\.PROD\)/);
+  assert.match(access, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
   assert.match(access, /onSnapshot\([\s\S]*fallbackToSingleRead/);
   assert.match(access, /await getDocs\(profileQuery\(user\.uid\)\)/);
   assert.match(access, /const fallbackToSingleRead = async listenerError/);
