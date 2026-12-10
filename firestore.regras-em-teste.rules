@@ -1,43 +1,127 @@
+// Regras candidatas: somente para Firebase Emulator. NÃO são as regras de produção.
+// firestore.rules continua negando tudo até os testes do Emulator serem aprovados.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profilePath(uid) {
+      return /databases/$(database)/documents/perfis/$(uid);
+    }
+
     function hasProfile() {
-      return signedIn() && exists(/databases/$(database)/documents/perfis/$(request.auth.uid));
+      return signedIn() && exists(profilePath(request.auth.uid));
     }
+
     function profile() {
-      return get(/databases/$(database)/documents/perfis/$(request.auth.uid)).data;
+      return get(profilePath(request.auth.uid)).data;
     }
+
     function activeUser() {
-      return hasProfile() && profile().ativo == true && profile().perfil in ['admin', 'usuario'];
+      return hasProfile() &&
+        profile().ativo == true &&
+        profile().perfil in ['admin', 'usuario'];
     }
-    function admin() { return activeUser() && profile().perfil == 'admin'; }
+
+    function admin() {
+      return activeUser() && profile().perfil == 'admin';
+    }
+
     function validProfile() {
-      return request.resource.data.keys().hasOnly(['perfil', 'ativo', 'nome']) &&
-             request.resource.data.keys().hasAll(['perfil', 'ativo', 'nome']) &&
-             request.resource.data.perfil in ['admin', 'usuario'] &&
-             request.resource.data.ativo is bool &&
-             request.resource.data.nome is string && request.resource.data.nome.size() <= 100;
+      let data = request.resource.data;
+      return data.keys().hasAll(['nome', 'perfil', 'ativo']) &&
+        data.keys().hasOnly(['nome', 'perfil', 'ativo']) &&
+        data.nome is string && data.nome.size() > 0 && data.nome.size() <= 100 &&
+        data.perfil in ['admin', 'usuario'] &&
+        data.ativo is bool;
+    }
+
+    function shortString(value, maximum) {
+      return value is string && value.size() <= maximum;
+    }
+
+    function validMachine() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'tipo', 'marca', 'modelo', 'serial', 'patrimonio', 'local',
+          'responsavel', 'status', 'origem', 'criadoPor', 'criadoEm',
+          'atualizadoPor', 'atualizadoEm'
+        ]) &&
+        data.keys().hasOnly([
+          'tipo', 'marca', 'modelo', 'serial', 'patrimonio', 'local',
+          'responsavel', 'status', 'origem', 'criadoPor', 'criadoEm',
+          'atualizadoPor', 'atualizadoEm'
+        ]) &&
+        data.tipo is string && data.tipo.size() > 0 && data.tipo.size() <= 60 &&
+        shortString(data.marca, 100) &&
+        shortString(data.modelo, 100) &&
+        shortString(data.serial, 100) &&
+        shortString(data.patrimonio, 100) &&
+        shortString(data.local, 160) &&
+        shortString(data.responsavel, 160) &&
+        data.status in ['Manutenção', 'Locado', 'Disponível'] &&
+        data.origem in ['manual', 'leitura', 'importacao'] &&
+        data.criadoPor == request.auth.uid &&
+        data.atualizadoPor == request.auth.uid &&
+        data.criadoEm is timestamp &&
+        data.atualizadoEm == request.time;
+    }
+
+    function validModel() {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'tipo', 'marca', 'modelo', 'criadoPor', 'criadoEm',
+          'atualizadoPor', 'atualizadoEm'
+        ]) &&
+        data.keys().hasOnly([
+          'tipo', 'marca', 'modelo', 'criadoPor', 'criadoEm',
+          'atualizadoPor', 'atualizadoEm'
+        ]) &&
+        data.tipo is string && data.tipo.size() > 0 && data.tipo.size() <= 60 &&
+        data.marca is string && data.marca.size() > 0 && data.marca.size() <= 100 &&
+        data.modelo is string && data.modelo.size() > 0 && data.modelo.size() <= 100 &&
+        data.criadoPor == request.auth.uid &&
+        data.atualizadoPor == request.auth.uid &&
+        data.criadoEm is timestamp &&
+        data.atualizadoEm == request.time;
     }
 
     match /perfis/{uid} {
+      // O próprio usuário pode consultar apenas seu perfil; somente admin lista perfis.
       allow get: if signedIn() && (request.auth.uid == uid || admin());
       allow list: if admin();
-      allow create: if admin() && validProfile();
-      // A própria conta não pode mudar seu perfil nem ser removida por essa interface.
+      // Primeiro admin precisa ser provisionado manualmente pelo Console, fora do cliente.
+      allow create: if admin() && request.auth.uid != uid && validProfile();
       allow update: if admin() && request.auth.uid != uid && validProfile();
       allow delete: if admin() && request.auth.uid != uid;
     }
-    // Estrutura ainda em teste: não libera a API antiga nem é regra de produção.
-    match /maquinas/{itemId} {
+
+    match /maquinas/{machineId} {
       allow read: if activeUser();
-      allow create, update: if activeUser();
+      allow create: if activeUser() &&
+        validMachine() && request.resource.data.criadoEm == request.time;
+      allow update: if activeUser() &&
+        validMachine() &&
+        request.resource.data.criadoPor == resource.data.criadoPor &&
+        request.resource.data.criadoEm == resource.data.criadoEm;
       allow delete: if admin();
     }
-    match /modelos/{itemId} {
+
+    match /modelos/{modelId} {
       allow read: if activeUser();
-      allow create, update, delete: if admin();
+      allow create: if admin() &&
+        validModel() && request.resource.data.criadoEm == request.time;
+      allow update: if admin() &&
+        validModel() &&
+        request.resource.data.criadoPor == resource.data.criadoPor &&
+        request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if admin();
     }
-    match /{document=**} { allow read, write: if false; }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
   }
 }

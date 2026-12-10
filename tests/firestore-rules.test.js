@@ -1,0 +1,204 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const candidateRules = readFileSync(path.join(root, 'firestore.regras-em-teste.rules'), 'utf8');
+const testProjectId = 'demo-nexus-ti';
+const seededAt = Timestamp.fromDate(new Date('2026-01-01T00:00:00.000Z'));
+let environment;
+
+function machineData(uid, overrides = {}) {
+  return {
+    tipo: 'Desktop',
+    marca: 'Marca de teste',
+    modelo: 'Modelo de teste',
+    serial: 'DEMO-SERIAL-001',
+    patrimonio: 'DEMO-PAT-001',
+    local: 'Sala de teste',
+    responsavel: 'Usuário fictício',
+    status: 'Disponível',
+    origem: 'manual',
+    criadoPor: uid,
+    criadoEm: serverTimestamp(),
+    atualizadoPor: uid,
+    atualizadoEm: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+function modelData(uid, overrides = {}) {
+  return {
+    tipo: 'Desktop',
+    marca: 'Marca de teste',
+    modelo: 'Modelo de teste',
+    criadoPor: uid,
+    criadoEm: serverTimestamp(),
+    atualizadoPor: uid,
+    atualizadoEm: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+before(async () => {
+  environment = await initializeTestEnvironment({
+    projectId: testProjectId,
+    firestore: { rules: candidateRules, host: '127.0.0.1', port: 8080 },
+  });
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await Promise.all([
+      setDoc(doc(db, 'perfis/admin-teste'), {
+        nome: 'Administrador fictício',
+        perfil: 'admin',
+        ativo: true,
+      }),
+      setDoc(doc(db, 'perfis/usuario-teste'), {
+        nome: 'Usuário fictício',
+        perfil: 'usuario',
+        ativo: true,
+      }),
+      setDoc(doc(db, 'perfis/inativo-teste'), {
+        nome: 'Conta fictícia inativa',
+        perfil: 'usuario',
+        ativo: false,
+      }),
+      setDoc(doc(db, 'maquinas/maquina-demo'), {
+        tipo: 'Notebook',
+        marca: 'Equipamento fictício',
+        modelo: 'Modelo demo',
+        serial: 'DEMO-ONLY-001',
+        patrimonio: 'DEMO-ONLY-PAT-001',
+        local: 'Local de teste',
+        responsavel: 'Pessoa fictícia',
+        status: 'Disponível',
+        origem: 'manual',
+        criadoPor: 'usuario-teste',
+        criadoEm: seededAt,
+        atualizadoPor: 'usuario-teste',
+        atualizadoEm: seededAt,
+      }),
+      setDoc(doc(db, 'modelos/modelo-demo'), {
+        tipo: 'Notebook',
+        marca: 'Marca fictícia',
+        modelo: 'Modelo demo',
+        criadoPor: 'admin-teste',
+        criadoEm: seededAt,
+        atualizadoPor: 'admin-teste',
+        atualizadoEm: seededAt,
+      }),
+    ]);
+  });
+});
+
+after(async () => {
+  await environment?.cleanup();
+});
+
+test('nega operações anônimas e para perfis ausentes ou inativos', async () => {
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const inactive = environment.authenticatedContext('inativo-teste').firestore();
+  const unknown = environment.authenticatedContext('sem-perfil').firestore();
+
+  await assertFails(getDoc(doc(anonymous, 'maquinas/maquina-demo')));
+  await assertFails(getDoc(doc(inactive, 'maquinas/maquina-demo')));
+  await assertFails(getDoc(doc(unknown, 'maquinas/maquina-demo')));
+  await assertFails(setDoc(doc(unknown, 'maquinas/nao-autorizada'), machineData('sem-perfil')));
+});
+
+test('usuário ativo lê inventário, mas não lista nem altera perfis', async () => {
+  const user = environment.authenticatedContext('usuario-teste').firestore();
+  await assertSucceeds(getDoc(doc(user, 'perfis/usuario-teste')));
+  await assertFails(getDoc(doc(user, 'perfis/admin-teste')));
+  await assertSucceeds(getDoc(doc(user, 'maquinas/maquina-demo')));
+  await assertSucceeds(getDoc(doc(user, 'modelos/modelo-demo')));
+  await assertFails(getDocs(collection(user, 'perfis')));
+  await assertFails(updateDoc(doc(user, 'perfis/usuario-teste'), { perfil: 'admin' }));
+  await assertFails(
+    setDoc(doc(user, 'perfis/novo-usuario'), {
+      nome: 'Tentativa de elevação',
+      perfil: 'admin',
+      ativo: true,
+    }),
+  );
+});
+
+test('usuário ativo cria e atualiza máquina válida sem alterar autoria original', async () => {
+  const user = environment.authenticatedContext('usuario-teste').firestore();
+  const newMachine = doc(user, 'maquinas/maquina-criada-no-emulador');
+  await assertSucceeds(setDoc(newMachine, machineData('usuario-teste')));
+  await assertSucceeds(
+    updateDoc(newMachine, {
+      status: 'Manutenção',
+      atualizadoPor: 'usuario-teste',
+      atualizadoEm: serverTimestamp(),
+    }),
+  );
+  await assertFails(
+    updateDoc(newMachine, {
+      criadoPor: 'admin-teste',
+      atualizadoPor: 'usuario-teste',
+      atualizadoEm: serverTimestamp(),
+    }),
+  );
+  await assertFails(deleteDoc(newMachine));
+});
+
+test('rejeita campos extras, enumeração inválida e perfis sem permissão', async () => {
+  const user = environment.authenticatedContext('usuario-teste').firestore();
+  const invalidStatus = doc(user, 'maquinas/status-invalido');
+  const extraField = doc(user, 'maquinas/campo-extra');
+
+  await assertFails(
+    setDoc(invalidStatus, machineData('usuario-teste', { status: 'Acesso irrestrito' })),
+  );
+  await assertFails(setDoc(extraField, machineData('usuario-teste', { cpf: '00000000000' })));
+  await assertFails(setDoc(doc(user, 'modelos/modelo-nao-autorizado'), modelData('usuario-teste')));
+});
+
+test('administrador gerencia perfis, modelos e remoção de máquinas', async () => {
+  const admin = environment.authenticatedContext('admin-teste').firestore();
+  await assertSucceeds(getDocs(collection(admin, 'perfis')));
+  await assertSucceeds(
+    setDoc(doc(admin, 'perfis/novo-usuario'), {
+      nome: 'Novo usuário fictício',
+      perfil: 'usuario',
+      ativo: true,
+    }),
+  );
+  await assertFails(
+    setDoc(doc(admin, 'perfis/admin-teste'), {
+      nome: 'Tentativa de autoedição',
+      perfil: 'usuario',
+      ativo: true,
+    }),
+  );
+  await assertSucceeds(
+    setDoc(doc(admin, 'modelos/modelo-criado-no-emulador'), modelData('admin-teste')),
+  );
+  await assertSucceeds(deleteDoc(doc(admin, 'maquinas/maquina-demo')));
+});
+
+test('nega coleções fora do esquema autorizado', async () => {
+  const admin = environment.authenticatedContext('admin-teste').firestore();
+  await assertFails(setDoc(doc(admin, 'outra-colecao/documento'), { teste: true }));
+});

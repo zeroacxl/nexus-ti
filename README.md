@@ -1,1 +1,58 @@
-mudanças:
+# Nexus TI
+
+Aplicativo de inventário em migração controlada. O ambiente local e seus backups continuam sendo a fonte oficial; **não publicar no Render nem importar dados reais** nesta etapa.
+
+## Barreiras de segurança atuais
+
+- `npm run build` gera somente a tela de acesso Firebase. A autenticação ainda não libera o inventário nem protege as APIs legadas.
+- `firebase.json` aponta para `firestore.rules`, que nega toda leitura e escrita. **Não publique estas regras candidatas como produção.**
+- `firestore.regras-em-teste.rules` contém uma política candidata para o Emulator: perfis ativos, permissões por função, validação estrita de máquinas/modelos e negação de coleções desconhecidas. Ela não está ativa no projeto real e ainda precisa passar os testes do Emulator.
+- Os testes do Emulator criam apenas perfis, máquinas e modelos fictícios no projeto `demo-nexus-ti`; não contêm nem importam dados da Secretaria.
+- O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase.
+- PDFs de termos e manutenção são baixados pelo navegador. O endpoint de envio/armazenamento no servidor foi removido.
+- Ainda não existe sincronização do inventário local com Firestore nem uma interface funcional para administrar perfis.
+
+## Desenvolvimento e verificações
+
+Requer Node 24. O `npm test` verifica as barreiras locais; `npm run check` verifica formatação, testes, build seguro e sintaxe Node.
+
+```sh
+npm ci
+npm run dev
+# Aplicação legada somente para desenvolvimento local: http://localhost:5173/local.html
+npm test
+npm run check
+```
+
+Para executar testes reais de regras, instale/tenha o Firebase CLI e um runtime Java compatível com o Emulator. Em um terminal:
+
+```sh
+npx firebase-tools emulators:start --only firestore --project demo-nexus-ti
+```
+
+Em outro terminal:
+
+```sh
+npm run test:rules
+```
+
+O teste injeta as regras candidatas e cria dados fictícios no Emulator. **Não foi possível executar esse Emulator neste ambiente de trabalho**, que não possui Java nem acesso autenticado ao projeto Firebase; portanto, a política candidata ainda não está aprovada para uso real.
+
+O build padrão (`npm run build`) destina-se à tela de acesso em preparação. A aplicação antiga pode ser compilada e iniciada apenas localmente:
+
+```sh
+npm run build:local
+npm run start:local
+```
+
+`build:local` é bloqueado quando a variável `RENDER` está definida. Não use esse build em hospedagem, não exponha o backend legado à internet e não interprete a tela de login como proteção da API local.
+
+## Antes de ativar ou publicar
+
+1. Revogar no Firebase/Google Cloud qualquer chave de serviço compartilhada anteriormente. Não há chave privada neste repositório, mas isso não confirma a revogação da chave exposta antes.
+2. Rodar e corrigir todos os testes do Emulator, inclusive casos negativos, antes de alterar `firestore.rules`.
+3. Criar o perfil do primeiro administrador por procedimento controlado no Console; nunca permitir que o cliente escolha a própria função. Depois implementar e testar a administração de perfis.
+4. Adaptar o cliente para as coleções `maquinas` e `modelos`, com auditoria e timestamps de servidor, sem migrar dados até a aprovação independente das regras.
+5. Só então preparar uma implantação de teste sem dados institucionais. Não criar dados reais na nuvem nesta etapa.
+
+As chaves de configuração do Firebase Web são públicas por natureza e não substituem as regras de segurança. Não adicionar credenciais administrativas nem dados/backups da Secretaria ao repositório.

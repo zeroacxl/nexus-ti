@@ -1,5 +1,14 @@
 'use strict';
 
+// O servidor HTTP legado não autentica requisições com Firebase. Falha fechado
+// em ambientes cloud/produção para impedir exposição acidental da API aberta.
+if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+  console.error(
+    'Inicialização bloqueada: a API legada não está autorizada em ambiente cloud/produção. Use apenas localmente até concluir a migração segura.',
+  );
+  process.exit(1);
+}
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -16,12 +25,7 @@ const {
 const sqlite = require('./sqliteDatabase');
 const { replaceEquipment } = require('./replacementService');
 const { transferEquipment } = require('./transferService');
-const {
-  browseDirectories,
-  saveDocument,
-  storageStatus,
-  updateStoragePath,
-} = require('./storageManager');
+const { browseDirectories, storageStatus, updateStoragePath } = require('./storageManager');
 const {
   audit,
   consumeRateLimit,
@@ -241,7 +245,8 @@ function publishEquipmentChanges(previousDatabase, nextDatabase, identity) {
 }
 
 function serveStaticFile(res, url, identifier) {
-  const requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  const defaultPage = config.LOCAL_APP ? '/local.html' : '/index.html';
+  const requested = decodeURIComponent(url.pathname === '/' ? defaultPage : url.pathname);
   const relative = requested.replace(/^\/+/, '');
   let file = path.resolve(config.PUBLIC_DIR, relative);
 
@@ -301,26 +306,6 @@ async function handleApi(req, res, url, identifier) {
       copiedFiles: result.copiedFiles,
     });
     sendJson(res, 200, { ok: true, ...result }, identifier);
-    return true;
-  }
-
-  if (route === '/api/v1/storage/document' && req.method === 'POST') {
-    requireJson(req);
-    const body = await readJsonBody(req);
-    const encoded = String(body.dataBase64 || '');
-    if (!encoded || encoded.length > 8_000_000 || !/^[A-Za-z0-9+/=]+$/.test(encoded)) {
-      throw Object.assign(new Error('Documento inválido ou muito grande.'), { status: 422 });
-    }
-    const data = Buffer.from(encoded, 'base64');
-    if (data.length < 5 || data.subarray(0, 5).toString('ascii') !== '%PDF-') {
-      throw Object.assign(new Error('O arquivo enviado não é um PDF válido.'), { status: 422 });
-    }
-    const file = saveDocument(body.filename, data);
-    audit('DOCUMENT_STORED', req, identifier, {
-      filename: path.basename(file),
-      bytes: data.length,
-    });
-    sendJson(res, 201, { ok: true, filename: path.basename(file), storedAt: file }, identifier);
     return true;
   }
 

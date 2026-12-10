@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -6,16 +6,53 @@ import {
   signOut,
 } from 'firebase/auth';
 import { firebaseAuth } from '../lib/firebaseClient.js';
+import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
 import './cloudLoginPreview.css';
 
 export default function CloudLoginPreview() {
   const [user, setUser] = useState(undefined);
+  const [profile, setProfile] = useState(null);
+  const [profileState, setProfileState] = useState('idle');
+  const [profileError, setProfileError] = useState('');
+  const profileCheckId = useRef(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => onAuthStateChanged(firebaseAuth, setUser), []);
+  useEffect(() => {
+    let current = true;
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async authenticatedUser => {
+      if (!current) return;
+      const checkId = ++profileCheckId.current;
+      setUser(authenticatedUser);
+      setProfile(null);
+      setProfileError('');
+      if (!authenticatedUser) {
+        setProfileState('idle');
+        return;
+      }
+      setProfileState('checking');
+      try {
+        const activeProfile = await loadCloudProfile(authenticatedUser);
+        if (current && profileCheckId.current === checkId) {
+          setProfile(activeProfile);
+          setProfileState(activeProfile ? 'active' : 'missing');
+        }
+      } catch {
+        if (current && profileCheckId.current === checkId) {
+          setProfileState('error');
+          setProfileError(
+            'Não foi possível validar o perfil no Firestore. O acesso permanece bloqueado.',
+          );
+        }
+      }
+    });
+    return () => {
+      current = false;
+      unsubscribe();
+    };
+  }, []);
 
   async function login(event) {
     event.preventDefault();
@@ -57,11 +94,20 @@ export default function CloudLoginPreview() {
           <p>Verificando acesso…</p>
         ) : user ? (
           <>
-            <p>Conectado como {user.email}.</p>
+            <p>Conta autenticada: {user.email}.</p>
             <div className="cloud-login-warning" role="status">
-              Esta é uma prévia de autenticação. O acesso ao sistema permanece bloqueado até que as
-              permissões e a proteção dos dados sejam concluídas e testadas.
+              {profileState === 'checking'
+                ? 'Validando perfil e permissões… O acesso permanece bloqueado durante a verificação.'
+                : profileState === 'error'
+                  ? profileError
+                  : profile
+                    ? `Perfil validado como ${isCloudAdmin(profile) ? 'administrador' : 'usuário'}. O inventário ainda está bloqueado nesta versão.`
+                    : 'A conta não possui um perfil ativo autorizado. Solicite ao administrador que valide seu perfil.'}
             </div>
+            <p>
+              Esta tela de acesso não abre a API legada. Firestore e regras continuam em fase de
+              testes; nenhum dado institucional deve ser usado.
+            </p>
             <button className="cloud-login-button" onClick={() => signOut(firebaseAuth)}>
               Sair
             </button>
