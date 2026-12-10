@@ -1,10 +1,11 @@
 # Nexus TI
 
-Aplicativo de inventário em migração controlada. O ambiente local e seus backups continuam sendo a fonte oficial; **não publicar no Render nem importar dados reais** nesta etapa.
+Aplicativo de inventário em migração controlada. A tela de login pode ser hospedada como site estático no Render; o inventário e a importação real permanecem bloqueados até que as regras sejam aprovadas. O ambiente local e seus backups continuam sendo a fonte oficial.
 
 ## Barreiras de segurança atuais
 
 - `npm run build` gera somente a tela de acesso. O formulário usa Firebase Authentication para e-mail/senha e recuperação; após autenticar, o acesso ao inventário continua bloqueado até validar perfil e regras.
+- A configuração Firebase Web é lida de variáveis `VITE_FIREBASE_*` no momento do build. Preencha-as no ambiente do Render; `.env.example` lista os nomes sem valores. Nunca use credenciais do Admin SDK no site.
 - `firebase.json` aponta para `firestore.rules`, que nega toda leitura e escrita. **Não publique estas regras candidatas como produção.**
 - `firestore.regras-em-teste.rules` contém uma política candidata para o Emulator: perfis ativos, permissões por função, validação estrita de máquinas/modelos e negação de coleções desconhecidas. Ela não está ativa no projeto real e ainda precisa passar os testes do Emulator.
 - Os testes do Emulator criam apenas perfis, máquinas e modelos fictícios no projeto `demo-nexus-ti`; não contêm nem importam dados da Secretaria.

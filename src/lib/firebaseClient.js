@@ -1,17 +1,30 @@
-// Configuração pública do aplicativo web. Não inclui credenciais administrativas.
+// A configuração Firebase Web é injetada no build pelo ambiente de hospedagem.
+// Ela é pública por natureza; nunca coloque credenciais de Admin SDK aqui.
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyB_Yc_UUUzf6ol51hXeh35NxxB3YeDF0ZE',
-  authDomain: 'nexus-ti-830a2.firebaseapp.com',
-  projectId: 'nexus-ti-830a2',
-  storageBucket: 'nexus-ti-830a2.firebasestorage.app',
-  messagingSenderId: '422328483591',
-  appId: '1:422328483591:web:ecc563c9d5f79eb4ba8fa2',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-export const firebaseApp = getApps()[0] || initializeApp(firebaseConfig);
-export const firebaseAuth = getAuth(firebaseApp);
-export const firestore = getFirestore(firebaseApp);
+const requiredConfig = [
+  'apiKey',
+  'authDomain',
+  'projectId',
+  'storageBucket',
+  'messagingSenderId',
+  'appId',
+];
+
+export const firebaseConfigured = requiredConfig.every(key => Boolean(firebaseConfig[key]?.trim()));
+export const firebaseApp = firebaseConfigured
+  ? (getApps()[0] ?? initializeApp(firebaseConfig))
+  : null;
+export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
+export const firestore = firebaseApp ? getFirestore(firebaseApp) : null;

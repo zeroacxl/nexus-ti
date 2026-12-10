@@ -5,7 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
-import { firebaseAuth } from '../lib/firebaseClient.js';
+import { firebaseAuth, firebaseConfigured } from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
 import CloudMigrationPanel from './CloudMigrationPanel.jsx';
 import {
@@ -27,6 +27,10 @@ export default function CloudLoginPreview() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (!firebaseConfigured || !firebaseAuth) {
+      setUser(null);
+      return undefined;
+    }
     let current = true;
     const unsubscribe = onAuthStateChanged(firebaseAuth, async authenticatedUser => {
       if (!current) return;
@@ -62,6 +66,12 @@ export default function CloudLoginPreview() {
 
   async function login(event) {
     event.preventDefault();
+    if (!firebaseAuth) {
+      setMessage(
+        'A configuração Firebase Web está ausente. Contate o responsável pela implantação.',
+      );
+      return;
+    }
     setMessage('');
     setBusy(true);
     try {
@@ -75,6 +85,12 @@ export default function CloudLoginPreview() {
   }
 
   async function recoverPassword() {
+    if (!firebaseAuth) {
+      setMessage(
+        'A configuração Firebase Web está ausente. Contate o responsável pela implantação.',
+      );
+      return;
+    }
     if (!email.trim()) {
       setMessage('Informe seu e-mail para solicitar a recuperação de senha.');
       return;
@@ -91,6 +107,7 @@ export default function CloudLoginPreview() {
   }
 
   async function logout() {
+    if (!firebaseAuth) return;
     setBusy(true);
     setMessage('');
     try {
@@ -107,6 +124,12 @@ export default function CloudLoginPreview() {
       <section className="cloud-login-card">
         <div className="cloud-login-logo">N</div>
         <div className="cloud-login-eyebrow">NEXUS TI · AUTENTICAÇÃO FIREBASE</div>
+        {!firebaseConfigured && (
+          <div className="cloud-login-warning" role="alert">
+            Configuração Firebase Web não definida. O serviço de hospedagem deve receber as
+            variáveis VITE_FIREBASE_* antes do build.
+          </div>
+        )}
         <h1>{user ? 'Autenticação confirmada' : 'Entrar no Nexus TI'}</h1>
         {user === undefined ? (
           <p>Verificando acesso…</p>
@@ -166,14 +189,18 @@ export default function CloudLoginPreview() {
                   {message}
                 </div>
               )}
-              <button className="cloud-login-button" disabled={busy} type="submit">
+              <button
+                className="cloud-login-button"
+                disabled={busy || !firebaseConfigured}
+                type="submit"
+              >
                 {busy ? 'Entrando…' : 'Entrar'}
               </button>
             </form>
             <button
               type="button"
               className="cloud-login-recover"
-              disabled={busy}
+              disabled={busy || !firebaseConfigured}
               onClick={recoverPassword}
             >
               Esqueci minha senha

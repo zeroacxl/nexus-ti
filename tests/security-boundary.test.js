@@ -56,6 +56,29 @@ test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro clien
   assert.match(read('index.html'), /Nexus TI — Entrar/);
 });
 
+test('configuração Firebase Web vem do ambiente e Render publica a branch main', () => {
+  const client = read('src/lib/firebaseClient.js');
+  const blueprint = read('render.yaml');
+  const envExample = read('.env.example');
+  for (const key of [
+    'API_KEY',
+    'AUTH_DOMAIN',
+    'PROJECT_ID',
+    'STORAGE_BUCKET',
+    'MESSAGING_SENDER_ID',
+    'APP_ID',
+  ]) {
+    assert.ok(client.includes(`VITE_FIREBASE_${key}`));
+    assert.ok(blueprint.includes(`VITE_FIREBASE_${key}`));
+    assert.ok(envExample.includes(`VITE_FIREBASE_${key}`));
+  }
+  assert.doesNotMatch(client, /AIza[0-9A-Za-z_-]{20,}/);
+  assert.match(blueprint, /branch: main/);
+  assert.match(blueprint, /buildCommand: npm install && npm run build/);
+  assert.match(blueprint, /staticPublishPath: \.\/dist/);
+  assert.match(blueprint, /sync: false/);
+});
+
 test('migração exige admin, upload de backup e confirmação explícita', () => {
   const login = read('src/components/CloudLoginPreview.jsx');
   const panel = read('src/components/CloudMigrationPanel.jsx');

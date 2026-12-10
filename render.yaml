@@ -1,10 +1,23 @@
 services:
   - type: web
-    name: nexus-ti-login-test
+    name: nexus-ti-login
     runtime: static
-    branch: arena/1c2f26e5-nexus-ti
-    buildCommand: npm ci && npm run build
+    branch: main
+    buildCommand: npm install && npm run build
     staticPublishPath: ./dist
+    envVars:
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
     routes:
       - type: rewrite
         source: /*
