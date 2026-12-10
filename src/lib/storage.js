@@ -32,25 +32,6 @@ export async function loadLocalDB() {
   return database?.config && database?.contagens ? sanitizeDatabase(database) : null;
 }
 
-export async function storeDocument(filename, bytes) {
-  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let index = 0; index < data.length; index += chunkSize) {
-    binary += String.fromCharCode(...data.subarray(index, index + chunkSize));
-  }
-  const response = await fetch('/api/v1/storage/document', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ filename, dataBase64: btoa(binary) }),
-  });
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || 'Não foi possível salvar o documento na pasta configurada.');
-  }
-  return response.json();
-}
-
 export async function loadServerDB() {
   try {
     const response = await fetch('/api/v1/db', { cache: 'no-store' });

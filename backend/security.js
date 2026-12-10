@@ -20,7 +20,7 @@ function securityHeaders(contentType = 'application/json; charset=utf-8') {
     'X-Permitted-Cross-Domain-Policies': 'none',
     'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
     'Content-Security-Policy':
-      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'",
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firestore.googleapis.com https://nexus-ti-830a2.firebaseapp.com; frame-src 'self' https://nexus-ti-830a2.firebaseapp.com; frame-ancestors 'self'",
     'Cache-Control': 'no-store',
   };
 }

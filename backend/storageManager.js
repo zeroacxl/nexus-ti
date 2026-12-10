@@ -6,7 +6,6 @@ const os = require('os');
 const config = require('./config');
 
 const SETTINGS_FILE = path.join(config.ROOT, 'storage-config.json');
-const INTERNAL_DOCUMENTS = path.join(config.ROOT, 'documentos');
 
 function readSettings() {
   try {
@@ -74,24 +73,6 @@ function mirrorBackup(file) {
   return destination;
 }
 
-function saveDocument(filename, data) {
-  const safeName = path.basename(String(filename || '')).replace(/[^\p{L}\p{N}._ -]/gu, '_');
-  if (!safeName || !safeName.toLowerCase().endsWith('.pdf')) {
-    throw Object.assign(new Error('Nome de documento inválido.'), { status: 422 });
-  }
-  fs.mkdirSync(INTERNAL_DOCUMENTS, { recursive: true });
-  const internalFile = path.join(INTERNAL_DOCUMENTS, safeName);
-  fs.writeFileSync(internalFile, data, { mode: 0o600 });
-  const root = nexusRoot();
-  if (root) {
-    const externalFile = path.join(root, 'documentos', safeName);
-    fs.mkdirSync(path.dirname(externalFile), { recursive: true });
-    fs.copyFileSync(internalFile, externalFile);
-    return externalFile;
-  }
-  return internalFile;
-}
-
 function updateStoragePath(input) {
   const basePath = validateBasePath(input);
   const previousRoot = nexusRoot();
@@ -108,7 +89,6 @@ function updateStoragePath(input) {
     );
   }
   copiedFiles += copyTree(config.BACKUP_DIR, path.join(destinationRoot, 'backups'));
-  copiedFiles += copyTree(INTERNAL_DOCUMENTS, path.join(destinationRoot, 'documentos'));
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ basePath }, null, 2), {
     encoding: 'utf8',
     mode: 0o600,
@@ -164,7 +144,6 @@ module.exports = {
   browseDirectories,
   mirrorBackup,
   mirrorDatabase,
-  saveDocument,
   storageStatus,
   updateStoragePath,
 };

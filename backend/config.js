@@ -10,6 +10,7 @@ module.exports = Object.freeze({
   HOST: process.env.NEXUS_HOST || '0.0.0.0',
   ROOT,
   PUBLIC_DIR: path.join(ROOT, 'dist'),
+  LOCAL_APP: process.env.NEXUS_LOCAL_APP === 'true',
   CATALOG_FILE: path.join(ROOT, 'shared', 'equipment-catalog.json'),
   DB_FILE: process.env.NEXUS_DB_FILE || path.join(ROOT, 'dados-nexus.json'),
   SQLITE_FILE: process.env.NEXUS_SQLITE_FILE || path.join(ROOT, 'nexus-ti.sqlite'),
