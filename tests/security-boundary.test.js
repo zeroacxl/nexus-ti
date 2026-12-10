@@ -109,6 +109,7 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
 test('telas secundárias e Firebase usam carregamento dividido sem elevar o limite do bundle', () => {
   const app = read('src/App.jsx');
   const login = read('src/components/CloudLoginPreview.jsx');
+  const firebaseClient = read('src/lib/firebaseClient.js');
   const vite = read('vite.config.js');
   assert.match(app, /lazy\(\(\) => import\('\.\/pages\/SettingsPage'\)\)/);
   assert.match(app, /lazy\(\(\) => import\('\.\/pages\/MaintenancePage'\)\)/);
@@ -116,8 +117,12 @@ test('telas secundárias e Firebase usam carregamento dividido sem elevar o limi
   assert.match(login, /lazy\(\(\) => import\('\.\/CloudMigrationPanel\.jsx'\)\)/);
   assert.match(vite, /manualChunks/);
   assert.match(vite, /firebase-firestore/);
-  assert.match(vite, /firebase-auth/);
+  assert.match(vite, /firebase-auth-app/);
   assert.match(vite, /react-vendor/);
+  assert.match(firebaseClient, /initializeApp\(firebaseConfig\)/);
+  assert.match(firebaseClient, /firebaseAuth = firebaseApp \? getAuth\(firebaseApp\)/);
+  assert.match(login, /onAuthStateChanged,[\s\S]*from '\.\.\/lib\/firebaseClient\.js'/);
+  assert.doesNotMatch(login, /from 'firebase\/auth'/);
   assert.doesNotMatch(vite, /chunkSizeWarningLimit/);
 });
 

@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
+  firebaseAuth,
+  firebaseConfigured,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
-} from 'firebase/auth';
-import { firebaseAuth, firebaseConfigured } from '../lib/firebaseClient.js';
+} from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
 const CloudMigrationPanel = lazy(() => import('./CloudMigrationPanel.jsx'));
 import {

@@ -13,12 +13,19 @@ export default defineConfig(({ mode }) => {
     const moduleId = id.split(path.sep).join('/');
     if (!moduleId.includes('/node_modules/')) return undefined;
 
-    if (moduleId.includes('/node_modules/@firebase/firestore')) return 'firebase-firestore';
-    if (moduleId.includes('/node_modules/@firebase/auth')) return 'firebase-auth';
-    if (moduleId.includes('/node_modules/@firebase/')) return 'firebase-core';
-    if (moduleId.includes('/node_modules/firebase/auth/')) return 'firebase-auth';
-    if (moduleId.includes('/node_modules/firebase/firestore/')) return 'firebase-firestore';
-    if (moduleId.includes('/node_modules/firebase/')) return 'firebase-core';
+    if (
+      moduleId.includes('/node_modules/@firebase/firestore') ||
+      moduleId.includes('/node_modules/firebase/firestore/')
+    ) {
+      return 'firebase-firestore';
+    }
+    if (
+      moduleId.includes('/node_modules/@firebase/') ||
+      moduleId.includes('/node_modules/firebase/')
+    ) {
+      // Keep firebase/app, firebase/auth, and their shared component registry together.
+      return 'firebase-auth-app';
+    }
     if (
       moduleId.includes('/node_modules/react/') ||
       moduleId.includes('/node_modules/react-dom/') ||

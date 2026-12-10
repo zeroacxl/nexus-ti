@@ -1,7 +1,13 @@
 // A configuração Firebase Web é injetada no build pelo ambiente de hospedagem.
 // Ela é pública por natureza; nunca coloque credenciais de Admin SDK aqui.
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getApps, initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -24,7 +30,11 @@ const requiredConfig = [
 
 export const firebaseConfigured = requiredConfig.every(key => Boolean(firebaseConfig[key]?.trim()));
 export const firebaseApp = firebaseConfigured
-  ? (getApps()[0] ?? initializeApp(firebaseConfig))
+  ? (getApps().find(app => app.name === '[DEFAULT]') ?? initializeApp(firebaseConfig))
   : null;
+
+// Initialize the app above before obtaining Auth or Firestore instances.
 export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 export const firestore = firebaseApp ? getFirestore(firebaseApp) : null;
+
+export { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut };
