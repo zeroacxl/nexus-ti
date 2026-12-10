@@ -133,6 +133,7 @@ function download(name, data, type) {
 
 export default function App({
   cloudUser = null,
+  adminProfileError = '',
   onCloudLogout,
   canImportBackup = false,
   backupImportPanel = null,
@@ -1164,6 +1165,12 @@ export default function App({
             <div className="avatar">TI</div>
           </div>
         </header>
+
+        {cloudUser && adminProfileError && (
+          <div className="cloud-admin-profile-warning" role="alert">
+            {adminProfileError}
+          </div>
+        )}
 
         {cloudBackupOpen && canImportBackup && backupImportPanel && (
           <section className="cloud-admin-drawer" aria-label="Importar backup para o Firestore">

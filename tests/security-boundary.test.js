@@ -125,6 +125,8 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   const app = read('src/App.jsx');
   const panel = read('src/components/CloudUserCreationPanel.jsx');
   const service = read('src/lib/cloudUserAdmin.js');
+  const profileAccess = read('src/lib/cloudAccess.js');
+  const styles = read('src/styles/app.css');
   assert.match(login, /lazy\(\(\) => import\('\.\/CloudUserCreationPanel\.jsx'\)\)/);
   assert.match(login, /canManageUsers=\{isAdmin\}/);
   assert.match(app, /cloudUser && canManageUsers && userCreationPanel/);
@@ -145,6 +147,13 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   );
   assert.match(service, /loadCloudProfile\(requester\)/);
   assert.match(service, /deleteApp\(secondaryApp\)/);
+  assert.match(profileAccess, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
+  assert.match(profileAccess, /data\.ativo !== true/);
+  assert.match(profileAccess, /profile\?\.perfil === 'admin'/);
+  assert.match(login, /setIsAdmin\(isCloudAdmin\(profile\)\)/);
+  assert.match(login, /setAdminProfileError/);
+  assert.match(app, /cloudUser && adminProfileError/);
+  assert.doesNotMatch(styles, /\.cloud-admin-action span\s*\{/);
 });
 
 test('telas secundárias e Firebase usam carregamento dividido sem elevar o limite do bundle', () => {

@@ -203,10 +203,21 @@ main {
   color: #354158;
   font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
 }
 .cloud-admin-action:hover {
   border-color: #b7c8e1;
   background: #f7faff;
+}
+.cloud-admin-profile-warning {
+  margin: 12px 32px 0;
+  padding: 12px 16px;
+  border: 1px solid #f1cf98;
+  border-radius: 10px;
+  background: #fff8eb;
+  color: #82520b;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .cloud-admin-action svg {
   width: 18px;
@@ -1501,17 +1512,16 @@ code,
     gap: 5px;
   }
   .cloud-admin-action {
-    width: 40px;
+    width: auto;
+    min-width: 40px;
     justify-content: center;
-    padding: 0;
+    gap: 5px;
+    padding: 0 8px;
+    font-size: 11px;
   }
-  .cloud-admin-action span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+  .cloud-admin-profile-warning {
+    margin: 10px;
+    font-size: 12px;
   }
   .cloud-admin-drawer {
     margin: 12px 10px;
