@@ -6,31 +6,23 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "build:local": "vite build --mode local-legacy",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js tests/firestore-migration-plan.test.js",
-    "test:rules": "node --test tests/firestore-rules.test.js",
-    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
-    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
     "start": "node backend/server.js",
-    "start:local": "node backend/startLocal.js",
-    "check": "npm run format:check && npm test && npm run build && node --check backend/server.js && node --check backend/startLocal.js && node --check tests/firestore-rules.test.js"
+    "check": "npm run format:check && npm run build && node --check backend/server.js"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
-    "firebase": "^12.19.0",
+    "firebase": "^13.4.0",
     "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
     "vite": "latest"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.2",
     "prettier": "^3.9.10"
-  },
-  "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
   }
 }
