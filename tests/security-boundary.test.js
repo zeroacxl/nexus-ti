@@ -46,6 +46,20 @@ test('o build padrão não inclui a aplicação legada', () => {
   assert.match(server, /config\.LOCAL_APP \? '\/local\.html' : '\/index\.html'/);
 });
 
+test('a política CSP permite apenas os endpoints necessários do Firebase Auth/Firestore', () => {
+  const headers = read('backend/security.js');
+  for (const host of [
+    'identitytoolkit.googleapis.com',
+    'securetoken.googleapis.com',
+    'firebaseinstallations.googleapis.com',
+    'firestore.googleapis.com',
+    'nexus-ti-830a2.firebaseapp.com',
+  ]) {
+    assert.ok(headers.includes(host), `CSP deve incluir ${host}`);
+  }
+  assert.match(headers, /frame-src 'self' https:\/\/nexus-ti-830a2\.firebaseapp\.com/);
+});
+
 test('o servidor legado encerra antes de iniciar em Render ou produção', () => {
   for (const environment of [{ RENDER: 'true' }, { NODE_ENV: 'production' }]) {
     const result = spawnSync(process.execPath, ['backend/server.js'], {

@@ -8,10 +8,10 @@
     "build": "vite build",
     "build:local": "vite build --mode local-legacy",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/security-boundary.test.js",
+    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js",
     "test:rules": "node --test tests/firestore-rules.test.js",
-    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
-    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\"",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
     "start": "node backend/server.js",
     "start:local": "node backend/startLocal.js",
     "check": "npm run format:check && npm test && npm run build && node --check backend/server.js && node --check backend/startLocal.js && node --check tests/firestore-rules.test.js"

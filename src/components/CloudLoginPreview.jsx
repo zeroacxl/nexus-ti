@@ -7,6 +7,11 @@ import {
 } from 'firebase/auth';
 import { firebaseAuth } from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
+import {
+  loginErrorMessage,
+  recoveryErrorMessage,
+  recoverySuccessMessage,
+} from '../lib/authFeedback.js';
 import './cloudLoginPreview.css';
 
 export default function CloudLoginPreview() {
@@ -61,8 +66,8 @@ export default function CloudLoginPreview() {
     try {
       await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
       setPassword('');
-    } catch {
-      setMessage('Não foi possível entrar. Confira as credenciais e a configuração do Firebase.');
+    } catch (error) {
+      setMessage(loginErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -76,9 +81,21 @@ export default function CloudLoginPreview() {
     setBusy(true);
     try {
       await sendPasswordResetEmail(firebaseAuth, email.trim());
-      setMessage('Se a conta estiver disponível, consulte seu e-mail para recuperar a senha.');
+      setMessage(recoverySuccessMessage());
+    } catch (error) {
+      setMessage(recoveryErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setBusy(true);
+    setMessage('');
+    try {
+      await signOut(firebaseAuth);
     } catch {
-      setMessage('Não foi possível solicitar a recuperação. Tente novamente mais tarde.');
+      setMessage('Não foi possível encerrar a sessão agora. Tente novamente.');
     } finally {
       setBusy(false);
     }
@@ -88,7 +105,7 @@ export default function CloudLoginPreview() {
     <main className="cloud-login-background">
       <section className="cloud-login-card">
         <div className="cloud-login-logo">N</div>
-        <div className="cloud-login-eyebrow">NEXUS TI · ACESSO À NUVEM</div>
+        <div className="cloud-login-eyebrow">NEXUS TI · AUTENTICAÇÃO FIREBASE</div>
         <h1>{user ? 'Conta autenticada' : 'Bem-vindo de volta'}</h1>
         {user === undefined ? (
           <p>Verificando acesso…</p>
@@ -108,8 +125,13 @@ export default function CloudLoginPreview() {
               Esta tela de acesso não abre a API legada. Firestore e regras continuam em fase de
               testes; nenhum dado institucional deve ser usado.
             </p>
-            <button className="cloud-login-button" onClick={() => signOut(firebaseAuth)}>
-              Sair
+            {message && (
+              <div className="cloud-login-error" role="alert">
+                {message}
+              </div>
+            )}
+            <button className="cloud-login-button" disabled={busy} onClick={logout}>
+              {busy ? 'Saindo…' : 'Sair'}
             </button>
           </>
         ) : (
@@ -154,7 +176,7 @@ export default function CloudLoginPreview() {
             <small>Não tem uma conta? Solicite acesso ao administrador.</small>
           </>
         )}
-        <footer>PRÉVIA DE TESTE · NÃO UTILIZE DADOS INSTITUCIONAIS</footer>
+        <footer>ACESSO AO INVENTÁRIO BLOQUEADO ATÉ A APROVAÇÃO DAS REGRAS</footer>
       </section>
     </main>
   );

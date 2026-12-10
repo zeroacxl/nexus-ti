@@ -4,11 +4,12 @@ Aplicativo de inventário em migração controlada. O ambiente local e seus back
 
 ## Barreiras de segurança atuais
 
-- `npm run build` gera somente a tela de acesso Firebase. A autenticação ainda não libera o inventário nem protege as APIs legadas.
+- `npm run build` gera somente a tela de acesso. O formulário usa Firebase Authentication para e-mail/senha e recuperação; após autenticar, o acesso ao inventário continua bloqueado até validar perfil e regras.
 - `firebase.json` aponta para `firestore.rules`, que nega toda leitura e escrita. **Não publique estas regras candidatas como produção.**
 - `firestore.regras-em-teste.rules` contém uma política candidata para o Emulator: perfis ativos, permissões por função, validação estrita de máquinas/modelos e negação de coleções desconhecidas. Ela não está ativa no projeto real e ainda precisa passar os testes do Emulator.
 - Os testes do Emulator criam apenas perfis, máquinas e modelos fictícios no projeto `demo-nexus-ti`; não contêm nem importam dados da Secretaria.
-- O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase.
+- O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase. A CSP desse servidor permite apenas os endpoints necessários do Firebase Auth/Firestore.
+- Para autenticação e recuperação funcionarem no navegador, e-mail/senha precisa estar habilitado no Firebase Authentication e o domínio de teste deve ser autorizado. A sessão autenticada ainda não abre o inventário.
 - PDFs de termos e manutenção são baixados pelo navegador. O endpoint de envio/armazenamento no servidor foi removido.
 - Ainda não existe sincronização do inventário local com Firestore nem uma interface funcional para administrar perfis.
 
