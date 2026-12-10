@@ -56,10 +56,11 @@ test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro clien
   assert.match(read('index.html'), /Nexus TI — Entrar/);
 });
 
-test('configuração Firebase Web vem do ambiente e Render publica a branch main', () => {
+test('configuração Firebase Web vem do ambiente e Render publica a branch main com Node compatível', () => {
   const client = read('src/lib/firebaseClient.js');
   const blueprint = read('render.yaml');
   const envExample = read('.env.example');
+  const packageJson = JSON.parse(read('package.json'));
   for (const key of [
     'API_KEY',
     'AUTH_DOMAIN',
@@ -74,7 +75,20 @@ test('configuração Firebase Web vem do ambiente e Render publica a branch main
   }
   assert.doesNotMatch(client, /AIza[0-9A-Za-z_-]{20,}/);
   assert.match(blueprint, /branch: main/);
-  assert.match(blueprint, /buildCommand: npm install && npm run build/);
+  assert.match(blueprint, /key: NODE_VERSION\n\s+value: 24\.12\.0/);
+  assert.equal(packageJson.engines.node, '>=24.12.0');
+  assert.match(blueprint, /buildCommand: npm run build/);
+  assert.match(blueprint, /runtime: static/);
+  for (const key of [
+    'VITE_FIREBASE_API_KEY',
+    'VITE_FIREBASE_AUTH_DOMAIN',
+    'VITE_FIREBASE_PROJECT_ID',
+    'VITE_FIREBASE_STORAGE_BUCKET',
+    'VITE_FIREBASE_MESSAGING_SENDER_ID',
+    'VITE_FIREBASE_APP_ID',
+  ]) {
+    assert.ok(blueprint.includes(key), `Render deve declarar ${key}`);
+  }
   assert.match(blueprint, /staticPublishPath: \.\/dist/);
   assert.match(blueprint, /sync: false/);
 });
@@ -90,6 +104,21 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
   assert.match(migration, /runTransaction/);
   assert.match(migration, /if \(existing\.exists\(\)\) return false/);
   assert.match(migration, /isCloudAdmin\(profile\)/);
+});
+
+test('telas secundárias e Firebase usam carregamento dividido sem elevar o limite do bundle', () => {
+  const app = read('src/App.jsx');
+  const login = read('src/components/CloudLoginPreview.jsx');
+  const vite = read('vite.config.js');
+  assert.match(app, /lazy\(\(\) => import\('\.\/pages\/SettingsPage'\)\)/);
+  assert.match(app, /lazy\(\(\) => import\('\.\/pages\/MaintenancePage'\)\)/);
+  assert.match(app, /<Suspense/);
+  assert.match(login, /lazy\(\(\) => import\('\.\/CloudMigrationPanel\.jsx'\)\)/);
+  assert.match(vite, /manualChunks/);
+  assert.match(vite, /firebase-firestore/);
+  assert.match(vite, /firebase-auth/);
+  assert.match(vite, /react-vendor/);
+  assert.doesNotMatch(vite, /chunkSizeWarningLimit/);
 });
 
 test('a política CSP permite apenas os endpoints necessários do Firebase Auth/Firestore', () => {

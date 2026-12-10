@@ -9,6 +9,26 @@ export default defineConfig(({ mode }) => {
   }
 
   const root = path.dirname(fileURLToPath(import.meta.url));
+  const manualChunks = id => {
+    const moduleId = id.split(path.sep).join('/');
+    if (!moduleId.includes('/node_modules/')) return undefined;
+
+    if (moduleId.includes('/node_modules/@firebase/firestore')) return 'firebase-firestore';
+    if (moduleId.includes('/node_modules/@firebase/auth')) return 'firebase-auth';
+    if (moduleId.includes('/node_modules/@firebase/')) return 'firebase-core';
+    if (moduleId.includes('/node_modules/firebase/auth/')) return 'firebase-auth';
+    if (moduleId.includes('/node_modules/firebase/firestore/')) return 'firebase-firestore';
+    if (moduleId.includes('/node_modules/firebase/')) return 'firebase-core';
+    if (
+      moduleId.includes('/node_modules/react/') ||
+      moduleId.includes('/node_modules/react-dom/') ||
+      moduleId.includes('/node_modules/scheduler/')
+    ) {
+      return 'react-vendor';
+    }
+    return 'vendor';
+  };
+
   return {
     plugins: [react()],
     server: { host: '0.0.0.0', allowedHosts: true },
@@ -19,6 +39,7 @@ export default defineConfig(({ mode }) => {
         input: {
           index: path.resolve(root, mode === 'local-legacy' ? 'local.html' : 'index.html'),
         },
+        output: { manualChunks },
       },
     },
   };

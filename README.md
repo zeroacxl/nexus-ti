@@ -17,7 +17,7 @@ Aplicativo de inventário em migração controlada. A tela de login pode ser hos
 
 ## Desenvolvimento e verificações
 
-Requer Node 24. O `npm test` verifica as barreiras locais; `npm run check` verifica formatação, testes, build seguro e sintaxe Node.
+Requer Node >=24.12.0 (configurado em `package.json` e no blueprint do Render). O `npm test` verifica as barreiras locais; `npm run check` verifica formatação, testes, build seguro e sintaxe Node.
 
 ```sh
 npm ci

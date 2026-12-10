@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import { firebaseAuth, firebaseConfigured } from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
-import CloudMigrationPanel from './CloudMigrationPanel.jsx';
+const CloudMigrationPanel = lazy(() => import('./CloudMigrationPanel.jsx'));
 import {
   loginErrorMessage,
   recoveryErrorMessage,
@@ -149,10 +149,12 @@ export default function CloudLoginPreview() {
               O login não abre a API legada. O acesso aos dados permanece sujeito às regras do
               Firestore; nenhum dado institucional deve ser usado antes da aprovação da migração.
             </p>
-            <CloudMigrationPanel
-              user={user}
-              canImport={profileState === 'active' && isCloudAdmin(profile)}
-            />
+            <Suspense fallback={<p role="status">Carregando ferramenta de importação…</p>}>
+              <CloudMigrationPanel
+                user={user}
+                canImport={profileState === 'active' && isCloudAdmin(profile)}
+              />
+            </Suspense>
             {message && (
               <div className="cloud-login-error" role="alert">
                 {message}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useEffect } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState, useEffect } from 'react';
 import {
   Menu,
   Bell,
@@ -43,16 +43,16 @@ import AssetForm from './components/forms/AssetForm';
 import PatternForm from './components/forms/PatternForm';
 import ImportModal from './components/import/ImportModal';
 import ReplacementModal from './components/replacement/ReplacementModal';
-import Locations from './views/LocationsView';
-import Summary from './views/SummaryView';
-import Patterns from './pages/PatternsPage';
-import History from './pages/HistoryPage';
-import Settings from './pages/SettingsPage';
-import HealthPage from './pages/HealthPage';
-import TermPage from './pages/TermPage';
-import MaintenancePage from './pages/MaintenancePage';
-import DebugPage from './pages/DebugPage';
-import TransferPage from './pages/TransferPage';
+const Locations = lazy(() => import('./views/LocationsView'));
+const Summary = lazy(() => import('./views/SummaryView'));
+const Patterns = lazy(() => import('./pages/PatternsPage'));
+const History = lazy(() => import('./pages/HistoryPage'));
+const Settings = lazy(() => import('./pages/SettingsPage'));
+const HealthPage = lazy(() => import('./pages/HealthPage'));
+const TermPage = lazy(() => import('./pages/TermPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const DebugPage = lazy(() => import('./pages/DebugPage'));
+const TransferPage = lazy(() => import('./pages/TransferPage'));
 import { loadDB, loadLocalDB, loadServerDB, saveDB } from './lib/storage';
 import {
   agruparPorLocal,
@@ -1193,185 +1193,193 @@ export default function App() {
           </aside>
         )}
 
-        {page === 'contagem' && (
-          <div className="content">
-            <ScanPanel
-              local={location}
-              setLocal={updateLocal}
-              locais={locations}
-              status={scanStatus}
-              setStatus={setScanStatus}
-              statuses={equipmentStatuses}
-              onScan={scan}
-              lastScan={lastScan}
-            />
-            <Stats items={items} groups={groups} comparison={comparison} />
-            <div className="section-bar">
-              <div className="tabs">
-                <button
-                  className={tab === 'planilha' ? 'active' : ''}
-                  onClick={() => setTab('planilha')}
-                >
-                  Planilha
-                </button>
-                <button
-                  className={tab === 'locais' ? 'active' : ''}
-                  onClick={() => setTab('locais')}
-                >
-                  Locais <span>{groups.length}</span>
-                </button>
-                <button
-                  className={tab === 'resumo' ? 'active' : ''}
-                  onClick={() => setTab('resumo')}
-                >
-                  Resumo
-                </button>
-              </div>
-              <div className="toolbar">
-                <button
-                  onClick={() => {
-                    setEditing(null);
-                    setForm({ ...emptyForm, local });
-                  }}
-                >
-                  <Plus />
-                  Novo ativo
-                </button>
-                <div className="dropdown">
-                  <button className="import-button">
-                    <Upload />
-                    Importar
-                  </button>
-                  <div>
-                    <button onClick={() => sheetRef.current.click()}>
-                      <FileSpreadsheet />
-                      Excel ou CSV
-                    </button>
-                    <button onClick={() => fileRef.current.click()}>
-                      <FileJson />
-                      Backup JSON
-                    </button>
-                  </div>
-                </div>
-                <div className="dropdown">
-                  <button>
-                    <Download />
-                    Exportar
-                  </button>
-                  <div>
-                    <button onClick={() => exportXlsx(false)}>
-                      <FileSpreadsheet />
-                      Planilha Excel
-                    </button>
-                    <button onClick={() => exportXlsx(true)}>
-                      <Building2 />
-                      Excel por setor
-                    </button>
-                    <button onClick={() => exportPdf()}>
-                      <FileText />
-                      Relatório PDF
-                    </button>
-                  </div>
-                </div>
-              </div>
+        <Suspense
+          fallback={
+            <div className="content" role="status" aria-live="polite">
+              Carregando tela…
             </div>
-            {tab === 'planilha' && (
-              <AssetTable
-                items={items}
-                locations={groups.map(g => g.local)}
-                onEdit={editItem}
-                onDelete={removeItem}
-                onReplace={openReplacement}
-                onBatchStatus={updateBatchStatus}
+          }
+        >
+          {page === 'contagem' && (
+            <div className="content">
+              <ScanPanel
+                local={location}
+                setLocal={updateLocal}
+                locais={locations}
+                status={scanStatus}
+                setStatus={setScanStatus}
+                statuses={equipmentStatuses}
+                onScan={scan}
+                lastScan={lastScan}
               />
-            )}
-            {tab === 'locais' && (
-              <Locations
-                groups={groups}
-                selected={selectedLocation}
-                setSelected={setSelectedLocation}
-                onPdf={exportPdf}
-                onEdit={editItem}
-                onDelete={removeItem}
-                onReplace={openReplacement}
-              />
-            )}
-            {tab === 'resumo' && (
-              <Summary
-                items={items}
-                groups={groups}
-                comparison={comparison}
-                ref={ref}
-                valid={count.validada}
-                onValidate={() => {
-                  const n = structuredClone(db);
-                  ensureMonth(n).contagens[month].validada = true;
-                  n.contagens[month].validadaEm = new Date().toISOString();
-                  commit(n, 'Contagem validada');
-                }}
-              />
-            )}
-          </div>
-        )}
-        {page === 'padroes' && (
-          <Patterns
-            db={db}
-            onAdd={() =>
-              setPatternForm({ prefixo: '', tipo: 'Desktop', marca: '', modelo: '', local: '' })
-            }
-            onEdit={pattern => setPatternForm({ ...pattern })}
-            onRefreshDatabase={refreshIdentificationDatabase}
-            onRemove={id => {
-              const n = structuredClone(db);
-              n.padroes = n.padroes.filter(p => p.id !== id);
-              commit(n, 'Padrão excluído');
-            }}
-          />
-        )}
-        {page === 'termo' && (
-          <TermPage database={db} month={month} setDatabase={setDb} notify={setToast} />
-        )}
-        {page === 'manutencao' && (
-          <MaintenancePage database={db} month={month} setDatabase={setDb} notify={setToast} />
-        )}
-        {page === 'transferencias' && (
-          <TransferPage
-            items={items}
-            locations={locations}
-            month={month}
-            onTransfer={transferAssets}
-            notify={setToast}
-          />
-        )}
-        {page === 'saude' && <HealthPage />}
-        {page === 'debug' && <DebugPage />}
-        {page === 'historico' && (
-          <History
-            db={db}
-            openMonth={m => {
-              setMonth(m);
-              setPage('contagem');
-            }}
-          />
-        )}
-        {page === 'ajustes' && (
-          <Settings
-            db={db}
-            setDb={setDb}
-            month={month}
-            onBackup={() =>
-              download('backup-nexus-ti.json', JSON.stringify(db, null, 2), 'application/json')
-            }
-            onImport={() => fileRef.current.click()}
-            onDemo={loadDemo}
-            onResetSector={resetSector}
-            onResetAll={resetAll}
-            onResetTermSequence={resetTermSequence}
-            onConfirm={askConfirmation}
-            onInstallApp={() => (installPrompt ? installApplication() : setInstallHelpOpen(true))}
-            appInstalled={Boolean(appInstalled)}
-          />
-        )}
+              <Stats items={items} groups={groups} comparison={comparison} />
+              <div className="section-bar">
+                <div className="tabs">
+                  <button
+                    className={tab === 'planilha' ? 'active' : ''}
+                    onClick={() => setTab('planilha')}
+                  >
+                    Planilha
+                  </button>
+                  <button
+                    className={tab === 'locais' ? 'active' : ''}
+                    onClick={() => setTab('locais')}
+                  >
+                    Locais <span>{groups.length}</span>
+                  </button>
+                  <button
+                    className={tab === 'resumo' ? 'active' : ''}
+                    onClick={() => setTab('resumo')}
+                  >
+                    Resumo
+                  </button>
+                </div>
+                <div className="toolbar">
+                  <button
+                    onClick={() => {
+                      setEditing(null);
+                      setForm({ ...emptyForm, local });
+                    }}
+                  >
+                    <Plus />
+                    Novo ativo
+                  </button>
+                  <div className="dropdown">
+                    <button className="import-button">
+                      <Upload />
+                      Importar
+                    </button>
+                    <div>
+                      <button onClick={() => sheetRef.current.click()}>
+                        <FileSpreadsheet />
+                        Excel ou CSV
+                      </button>
+                      <button onClick={() => fileRef.current.click()}>
+                        <FileJson />
+                        Backup JSON
+                      </button>
+                    </div>
+                  </div>
+                  <div className="dropdown">
+                    <button>
+                      <Download />
+                      Exportar
+                    </button>
+                    <div>
+                      <button onClick={() => exportXlsx(false)}>
+                        <FileSpreadsheet />
+                        Planilha Excel
+                      </button>
+                      <button onClick={() => exportXlsx(true)}>
+                        <Building2 />
+                        Excel por setor
+                      </button>
+                      <button onClick={() => exportPdf()}>
+                        <FileText />
+                        Relatório PDF
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {tab === 'planilha' && (
+                <AssetTable
+                  items={items}
+                  locations={groups.map(g => g.local)}
+                  onEdit={editItem}
+                  onDelete={removeItem}
+                  onReplace={openReplacement}
+                  onBatchStatus={updateBatchStatus}
+                />
+              )}
+              {tab === 'locais' && (
+                <Locations
+                  groups={groups}
+                  selected={selectedLocation}
+                  setSelected={setSelectedLocation}
+                  onPdf={exportPdf}
+                  onEdit={editItem}
+                  onDelete={removeItem}
+                  onReplace={openReplacement}
+                />
+              )}
+              {tab === 'resumo' && (
+                <Summary
+                  items={items}
+                  groups={groups}
+                  comparison={comparison}
+                  ref={ref}
+                  valid={count.validada}
+                  onValidate={() => {
+                    const n = structuredClone(db);
+                    ensureMonth(n).contagens[month].validada = true;
+                    n.contagens[month].validadaEm = new Date().toISOString();
+                    commit(n, 'Contagem validada');
+                  }}
+                />
+              )}
+            </div>
+          )}
+          {page === 'padroes' && (
+            <Patterns
+              db={db}
+              onAdd={() =>
+                setPatternForm({ prefixo: '', tipo: 'Desktop', marca: '', modelo: '', local: '' })
+              }
+              onEdit={pattern => setPatternForm({ ...pattern })}
+              onRefreshDatabase={refreshIdentificationDatabase}
+              onRemove={id => {
+                const n = structuredClone(db);
+                n.padroes = n.padroes.filter(p => p.id !== id);
+                commit(n, 'Padrão excluído');
+              }}
+            />
+          )}
+          {page === 'termo' && (
+            <TermPage database={db} month={month} setDatabase={setDb} notify={setToast} />
+          )}
+          {page === 'manutencao' && (
+            <MaintenancePage database={db} month={month} setDatabase={setDb} notify={setToast} />
+          )}
+          {page === 'transferencias' && (
+            <TransferPage
+              items={items}
+              locations={locations}
+              month={month}
+              onTransfer={transferAssets}
+              notify={setToast}
+            />
+          )}
+          {page === 'saude' && <HealthPage />}
+          {page === 'debug' && <DebugPage />}
+          {page === 'historico' && (
+            <History
+              db={db}
+              openMonth={m => {
+                setMonth(m);
+                setPage('contagem');
+              }}
+            />
+          )}
+          {page === 'ajustes' && (
+            <Settings
+              db={db}
+              setDb={setDb}
+              month={month}
+              onBackup={() =>
+                download('backup-nexus-ti.json', JSON.stringify(db, null, 2), 'application/json')
+              }
+              onImport={() => fileRef.current.click()}
+              onDemo={loadDemo}
+              onResetSector={resetSector}
+              onResetAll={resetAll}
+              onResetTermSequence={resetTermSequence}
+              onConfirm={askConfirmation}
+              onInstallApp={() => (installPrompt ? installApplication() : setInstallHelpOpen(true))}
+              appInstalled={Boolean(appInstalled)}
+            />
+          )}
+        </Suspense>
         <input ref={fileRef} hidden type="file" accept=".json" onChange={importJson} />
         <input ref={sheetRef} hidden type="file" accept=".xlsx,.csv" onChange={importSpreadsheet} />
       </main>
