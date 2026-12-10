@@ -30,4 +30,8 @@ test('falhas de conexão e configuração recebem instruções seguras', () => {
     loginErrorMessage({ code: 'auth/operation-not-allowed' }),
     /e-mail e senha não está habilitado/,
   );
+  assert.match(
+    loginErrorMessage({ code: 'auth/invalid-api-key' }),
+    /configuração web.*projeto Firebase/,
+  );
 });

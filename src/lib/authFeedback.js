@@ -17,6 +17,9 @@ export function loginErrorMessage(error) {
       return 'Este endereço ainda não está autorizado no Firebase Authentication.';
     case 'auth/operation-not-allowed':
       return 'O acesso por e-mail e senha não está habilitado no Firebase Authentication.';
+    case 'auth/invalid-api-key':
+    case 'auth/app-not-authorized':
+      return 'A configuração web deste aplicativo não foi autorizada no projeto Firebase.';
     default:
       return INVALID_CREDENTIALS;
   }

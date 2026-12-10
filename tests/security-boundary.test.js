@@ -46,6 +46,15 @@ test('o build padrão não inclui a aplicação legada', () => {
   assert.match(server, /config\.LOCAL_APP \? '\/local\.html' : '\/index\.html'/);
 });
 
+test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro client-side', () => {
+  const login = read('src/components/CloudLoginPreview.jsx');
+  assert.match(login, /signInWithEmailAndPassword\(firebaseAuth/);
+  assert.match(login, /sendPasswordResetEmail\(firebaseAuth/);
+  assert.doesNotMatch(login, /createUserWithEmailAndPassword/);
+  assert.match(login, /onAuthStateChanged\(firebaseAuth/);
+  assert.match(read('index.html'), /Nexus TI — Entrar/);
+});
+
 test('a política CSP permite apenas os endpoints necessários do Firebase Auth/Firestore', () => {
   const headers = read('backend/security.js');
   for (const host of [

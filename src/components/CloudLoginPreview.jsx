@@ -106,24 +106,24 @@ export default function CloudLoginPreview() {
       <section className="cloud-login-card">
         <div className="cloud-login-logo">N</div>
         <div className="cloud-login-eyebrow">NEXUS TI · AUTENTICAÇÃO FIREBASE</div>
-        <h1>{user ? 'Conta autenticada' : 'Bem-vindo de volta'}</h1>
+        <h1>{user ? 'Autenticação confirmada' : 'Entrar no Nexus TI'}</h1>
         {user === undefined ? (
           <p>Verificando acesso…</p>
         ) : user ? (
           <>
-            <p>Conta autenticada: {user.email}.</p>
+            <p>Firebase confirmou a autenticação de {user.email}.</p>
             <div className="cloud-login-warning" role="status">
               {profileState === 'checking'
-                ? 'Validando perfil e permissões… O acesso permanece bloqueado durante a verificação.'
+                ? 'Autenticação concluída. Validando o perfil; nenhum dado será aberto até essa validação.'
                 : profileState === 'error'
-                  ? profileError
+                  ? `Autenticação concluída, mas ${profileError.toLowerCase()}`
                   : profile
                     ? `Perfil validado como ${isCloudAdmin(profile) ? 'administrador' : 'usuário'}. O inventário ainda está bloqueado nesta versão.`
-                    : 'A conta não possui um perfil ativo autorizado. Solicite ao administrador que valide seu perfil.'}
+                    : 'Autenticação concluída, mas a conta não possui um perfil ativo autorizado. Solicite ao administrador que valide seu perfil.'}
             </div>
             <p>
-              Esta tela de acesso não abre a API legada. Firestore e regras continuam em fase de
-              testes; nenhum dado institucional deve ser usado.
+              O login não abre a API legada. O Firestore permanece fechado até a aprovação das
+              regras; nenhum dado institucional deve ser usado.
             </p>
             {message && (
               <div className="cloud-login-error" role="alert">
@@ -144,7 +144,7 @@ export default function CloudLoginPreview() {
                 type="email"
                 value={email}
                 onChange={event => setEmail(event.target.value)}
-                autoComplete="username"
+                autoComplete="email"
                 required
               />
               <label htmlFor="cloud-password">Senha</label>
