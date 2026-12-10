@@ -37,6 +37,8 @@ function machineData(uid, overrides = {}) {
     responsavel: 'Usuário fictício',
     status: 'Disponível',
     origem: 'manual',
+    dataHora: '2026-01-01T00:00:00.000Z',
+    mesesInventariados: ['2026-01'],
     criadoPor: uid,
     criadoEm: serverTimestamp(),
     atualizadoPor: uid,
@@ -50,6 +52,10 @@ function modelData(uid, overrides = {}) {
     tipo: 'Desktop',
     marca: 'Marca de teste',
     modelo: 'Modelo de teste',
+    prefixo: 'DEMO',
+    campo: 'Serial',
+    local: '',
+    habilitado: true,
     criadoPor: uid,
     criadoEm: serverTimestamp(),
     atualizadoPor: uid,
@@ -92,6 +98,8 @@ before(async () => {
         responsavel: 'Pessoa fictícia',
         status: 'Disponível',
         origem: 'manual',
+        dataHora: '2026-01-01T00:00:00.000Z',
+        mesesInventariados: ['2026-01'],
         criadoPor: 'usuario-teste',
         criadoEm: seededAt,
         atualizadoPor: 'usuario-teste',
@@ -101,6 +109,10 @@ before(async () => {
         tipo: 'Notebook',
         marca: 'Marca fictícia',
         modelo: 'Modelo demo',
+        prefixo: 'DEMO',
+        campo: 'Serial',
+        local: '',
+        habilitado: true,
         criadoPor: 'admin-teste',
         criadoEm: seededAt,
         atualizadoPor: 'admin-teste',
@@ -172,6 +184,12 @@ test('rejeita campos extras, enumeração inválida e perfis sem permissão', as
     setDoc(invalidStatus, machineData('usuario-teste', { status: 'Acesso irrestrito' })),
   );
   await assertFails(setDoc(extraField, machineData('usuario-teste', { cpf: '00000000000' })));
+  await assertFails(
+    setDoc(
+      doc(user, 'maquinas/importacao-nao-autorizada'),
+      machineData('usuario-teste', { origem: 'importacao' }),
+    ),
+  );
   await assertFails(setDoc(doc(user, 'modelos/modelo-nao-autorizado'), modelData('usuario-teste')));
 });
 
@@ -194,6 +212,12 @@ test('administrador gerencia perfis, modelos e remoção de máquinas', async ()
   );
   await assertSucceeds(
     setDoc(doc(admin, 'modelos/modelo-criado-no-emulador'), modelData('admin-teste')),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(admin, 'maquinas/maquina-importada'),
+      machineData('admin-teste', { origem: 'importacao' }),
+    ),
   );
   await assertSucceeds(deleteDoc(doc(admin, 'maquinas/maquina-demo')));
 });

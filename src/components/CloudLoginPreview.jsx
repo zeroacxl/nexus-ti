@@ -7,6 +7,7 @@ import {
 } from 'firebase/auth';
 import { firebaseAuth } from '../lib/firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from '../lib/cloudAccess.js';
+import CloudMigrationPanel from './CloudMigrationPanel.jsx';
 import {
   loginErrorMessage,
   recoveryErrorMessage,
@@ -122,9 +123,13 @@ export default function CloudLoginPreview() {
                     : 'Autenticação concluída, mas a conta não possui um perfil ativo autorizado. Solicite ao administrador que valide seu perfil.'}
             </div>
             <p>
-              O login não abre a API legada. O Firestore permanece fechado até a aprovação das
-              regras; nenhum dado institucional deve ser usado.
+              O login não abre a API legada. O acesso aos dados permanece sujeito às regras do
+              Firestore; nenhum dado institucional deve ser usado antes da aprovação da migração.
             </p>
+            <CloudMigrationPanel
+              user={user}
+              canImport={profileState === 'active' && isCloudAdmin(profile)}
+            />
             {message && (
               <div className="cloud-login-error" role="alert">
                 {message}

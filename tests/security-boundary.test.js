@@ -27,6 +27,7 @@ test('as regras candidatas exigem perfil ativo e fecham coleções não prevista
   assert.match(candidate, /function admin\(\)/);
   assert.match(candidate, /profile\(\)\.ativo == true/);
   assert.match(candidate, /request\.auth\.uid != uid/);
+  assert.match(candidate, /request\.resource\.data\.origem != 'importacao' \|\| admin\(\)/);
   assert.match(candidate, /match \/\{document=\*\*\}/);
   assert.match(candidate, /allow read, write: if false;/);
   assert.match(read('tests/firestore-rules.test.js'), /initializeTestEnvironment/);
@@ -53,6 +54,19 @@ test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro clien
   assert.doesNotMatch(login, /createUserWithEmailAndPassword/);
   assert.match(login, /onAuthStateChanged\(firebaseAuth/);
   assert.match(read('index.html'), /Nexus TI — Entrar/);
+});
+
+test('migração exige admin, upload de backup e confirmação explícita', () => {
+  const login = read('src/components/CloudLoginPreview.jsx');
+  const panel = read('src/components/CloudMigrationPanel.jsx');
+  const migration = read('src/lib/firestoreMigration.js');
+  assert.match(login, /profileState === 'active' && isCloudAdmin\(profile\)/);
+  assert.match(panel, /window\.confirm/);
+  assert.match(panel, /file\.text\(\)/);
+  assert.match(migration, /isCloudAdmin\(profile\)/);
+  assert.match(migration, /runTransaction/);
+  assert.match(migration, /if \(existing\.exists\(\)\) return false/);
+  assert.match(migration, /isCloudAdmin\(profile\)/);
 });
 
 test('a política CSP permite apenas os endpoints necessários do Firebase Auth/Firestore', () => {

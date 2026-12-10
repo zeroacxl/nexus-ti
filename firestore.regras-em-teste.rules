@@ -46,13 +46,13 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.keys().hasAll([
           'tipo', 'marca', 'modelo', 'serial', 'patrimonio', 'local',
-          'responsavel', 'status', 'origem', 'criadoPor', 'criadoEm',
-          'atualizadoPor', 'atualizadoEm'
+          'responsavel', 'status', 'origem', 'dataHora', 'mesesInventariados',
+          'criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm'
         ]) &&
         data.keys().hasOnly([
           'tipo', 'marca', 'modelo', 'serial', 'patrimonio', 'local',
-          'responsavel', 'status', 'origem', 'criadoPor', 'criadoEm',
-          'atualizadoPor', 'atualizadoEm'
+          'responsavel', 'status', 'origem', 'dataHora', 'mesesInventariados',
+          'criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm'
         ]) &&
         data.tipo is string && data.tipo.size() > 0 && data.tipo.size() <= 60 &&
         shortString(data.marca, 100) &&
@@ -63,6 +63,8 @@ service cloud.firestore {
         shortString(data.responsavel, 160) &&
         data.status in ['Manutenção', 'Locado', 'Disponível'] &&
         data.origem in ['manual', 'leitura', 'importacao'] &&
+        data.dataHora is string && data.dataHora.size() <= 40 &&
+        data.mesesInventariados is list && data.mesesInventariados.size() <= 120 &&
         data.criadoPor == request.auth.uid &&
         data.atualizadoPor == request.auth.uid &&
         data.criadoEm is timestamp &&
@@ -72,16 +74,20 @@ service cloud.firestore {
     function validModel() {
       let data = request.resource.data;
       return data.keys().hasAll([
-          'tipo', 'marca', 'modelo', 'criadoPor', 'criadoEm',
-          'atualizadoPor', 'atualizadoEm'
+          'prefixo', 'campo', 'tipo', 'marca', 'modelo', 'local', 'habilitado',
+          'criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm'
         ]) &&
         data.keys().hasOnly([
-          'tipo', 'marca', 'modelo', 'criadoPor', 'criadoEm',
-          'atualizadoPor', 'atualizadoEm'
+          'prefixo', 'campo', 'tipo', 'marca', 'modelo', 'local', 'habilitado',
+          'criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm'
         ]) &&
+        data.prefixo is string && data.prefixo.size() > 0 && data.prefixo.size() <= 100 &&
+        data.campo in ['Serial', 'Patrimônio'] &&
         data.tipo is string && data.tipo.size() > 0 && data.tipo.size() <= 60 &&
-        data.marca is string && data.marca.size() > 0 && data.marca.size() <= 100 &&
-        data.modelo is string && data.modelo.size() > 0 && data.modelo.size() <= 100 &&
+        data.marca is string && data.marca.size() <= 100 &&
+        data.modelo is string && data.modelo.size() <= 100 &&
+        data.local is string && data.local.size() <= 160 &&
+        data.habilitado is bool &&
         data.criadoPor == request.auth.uid &&
         data.atualizadoPor == request.auth.uid &&
         data.criadoEm is timestamp &&
@@ -101,9 +107,13 @@ service cloud.firestore {
     match /maquinas/{machineId} {
       allow read: if activeUser();
       allow create: if activeUser() &&
-        validMachine() && request.resource.data.criadoEm == request.time;
+        validMachine() &&
+        (request.resource.data.origem != 'importacao' || admin()) &&
+        request.resource.data.criadoEm == request.time;
       allow update: if activeUser() &&
         validMachine() &&
+        (resource.data.origem != 'importacao' || admin()) &&
+        request.resource.data.origem == resource.data.origem &&
         request.resource.data.criadoPor == resource.data.criadoPor &&
         request.resource.data.criadoEm == resource.data.criadoEm;
       allow delete: if admin();

@@ -11,7 +11,8 @@ Aplicativo de inventário em migração controlada. O ambiente local e seus back
 - O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase. A CSP desse servidor permite apenas os endpoints necessários do Firebase Auth/Firestore.
 - Para autenticação e recuperação funcionarem no navegador, e-mail/senha precisa estar habilitado no Firebase Authentication e o domínio de teste deve ser autorizado. A sessão autenticada ainda não abre o inventário.
 - PDFs de termos e manutenção são baixados pelo navegador. O endpoint de envio/armazenamento no servidor foi removido.
-- Ainda não existe sincronização do inventário local com Firestore nem uma interface funcional para administrar perfis.
+- Após autenticar, há uma importação manual de backup JSON: a prévia é local ao navegador; o botão de envio só habilita para perfil admin ativo e regras aprovadas. Importa apenas máquinas e padrões, pede confirmação e ignora IDs existentes. Não é sincronização contínua.
+- O importador não envia nada até uma ação explícita, e as regras de produção atuais negam tudo; por isso a transferência real ainda está bloqueada. Não há interface funcional para administrar perfis.
 
 ## Desenvolvimento e verificações
 
@@ -39,7 +40,11 @@ npm run test:rules
 
 O teste injeta as regras candidatas e cria dados fictícios no Emulator. **Não foi possível executar esse Emulator neste ambiente de trabalho**, que não possui Java nem acesso autenticado ao projeto Firebase; portanto, a política candidata ainda não está aprovada para uso real.
 
-O build padrão (`npm run build`) destina-se à tela de acesso em preparação. A aplicação antiga pode ser compilada e iniciada apenas localmente:
+O build padrão (`npm run build`) entrega login Firebase e a ferramenta manual de importação, disponível somente depois que um perfil admin puder ser validado. Para mover a base local, exporte `Backup JSON` na aplicação local, abra a página hospedada, selecione o arquivo, revise a prévia e confirme. O navegador não consegue ler o armazenamento de outra origem automaticamente; não há sincronização silenciosa.
+
+A transferência real continua bloqueada enquanto as regras de produção negarem acesso e as regras candidatas não tiverem passado pelo Emulator. A ferramenta só envia máquinas e padrões de reconhecimento, ignora documentos com IDs existentes e não inclui termos, manutenções ou PDFs.
+
+A aplicação antiga pode ser compilada e iniciada apenas localmente:
 
 ```sh
 npm run build:local
