@@ -18,6 +18,7 @@ export function loadDB() {
 }
 
 export async function saveDBToServer(database) {
+  if (import.meta.env.PROD) return false;
   try {
     const response = await fetch('/api/v1/db', {
       method: 'PUT',
@@ -43,6 +44,7 @@ export async function loadLocalDB() {
 }
 
 export async function loadServerDB() {
+  if (import.meta.env.PROD) return null;
   try {
     const database = await requestApiJson('/api/v1/db', { cache: 'no-store' });
     return database?.config && database?.contagens ? sanitizeDatabase(database) : null;

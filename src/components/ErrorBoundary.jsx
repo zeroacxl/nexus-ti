@@ -41,20 +41,24 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ recovering: true });
     try {
       let source = null;
-      try {
-        source = await requestApiJson('/api/v1/db', { cache: 'no-store' });
-      } catch {
-        // Recover from local IndexedDB/localStorage when the legacy API is offline or returns HTML.
+      if (!import.meta.env.PROD) {
+        try {
+          source = await requestApiJson('/api/v1/db', { cache: 'no-store' });
+        } catch {
+          // Recover from local IndexedDB/localStorage when the legacy API is offline or returns HTML.
+        }
       }
       if (!source?.config) source = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       const safeDatabase = sanitizeDatabase(source);
       localStorage.setItem(`${STORAGE_KEY}_backup_${Date.now()}`, JSON.stringify(source));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(safeDatabase));
-      await fetch('/api/v1/db', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(safeDatabase),
-      });
+      if (!import.meta.env.PROD) {
+        await fetch('/api/v1/db', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(safeDatabase),
+        });
+      }
     } catch {}
     window.location.reload();
   };

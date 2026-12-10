@@ -1311,7 +1311,7 @@ export default function App({
                   <button
                     onClick={() => {
                       setEditing(null);
-                      setForm({ ...emptyForm, local });
+                      setForm({ ...emptyForm, local: location });
                     }}
                   >
                     <Plus />

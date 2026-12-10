@@ -51,3 +51,26 @@ test('Ajustes e Saúde usam o leitor seguro de resposta JSON', () => {
   assert.match(health, /requestApiJson\('\/api\/v1\/metrics'/);
   assert.match(health, /requestApiJson\('\/api\/v1\/access-clients'/);
 });
+
+test('produção evita /api/v1/db e o listener Firestore cai para getDocs', () => {
+  const storage = readFileSync(new URL('../src/lib/storage.js', import.meta.url), 'utf8');
+  const recovery = readFileSync(
+    new URL('../src/components/ErrorBoundary.jsx', import.meta.url),
+    'utf8',
+  );
+  const access = readFileSync(new URL('../src/lib/cloudAccess.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(storage, /if \(import\.meta\.env\.PROD\) return false/);
+  assert.match(storage, /if \(import\.meta\.env\.PROD\) return null/);
+  assert.match(recovery, /if \(!import\.meta\.env\.PROD\)/);
+  assert.match(access, /onSnapshot\([\s\S]*fallbackToSingleRead/);
+  assert.match(access, /await getDocs\(profileQuery\(user\.uid\)\)/);
+  assert.match(access, /const fallbackToSingleRead = async listenerError/);
+  assert.match(app, /setForm\(\{ \.\.\.emptyForm, local: location \}\)/);
+});
+
+test('Ajustes mantém a pasta explicitamente indisponível quando a API falha', () => {
+  const settings = readFileSync(new URL('../src/pages/SettingsPage.jsx', import.meta.url), 'utf8');
+  assert.match(settings, /Pasta indisponível \(servidor sem resposta\)/);
+  assert.match(settings, /Não foi possível consultar a pasta do servidor/);
+});
