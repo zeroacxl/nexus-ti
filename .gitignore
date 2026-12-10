@@ -1,7 +1,5 @@
 node_modules/
 dist/
-.firebase/
-firebase-export-*/
 dados-nexus.json
 dados-nexus.json.tmp-*
 nexus-ti.sqlite

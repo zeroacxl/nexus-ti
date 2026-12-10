@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { gerarPdfTermo, pdfBytes, uid } from '../lib/core.js';
+import { storeDocument } from '../lib/storage.js';
 
 function downloadPdf(name, bytes) {
   const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -155,6 +156,12 @@ export default function TermPage({ database, month, setDatabase, notify }) {
     const bytes = pdfBytes(gerarPdfTermo(term, database.config));
     const filename = `termo-responsabilidade-${form.numero}.pdf`;
     downloadPdf(filename, bytes);
+    let storageError = '';
+    try {
+      await storeDocument(filename, bytes);
+    } catch (error) {
+      storageError = error.message;
+    }
     if (openGovPortal) {
       window.open('https://assinador.iti.br/', '_blank', 'noopener,noreferrer');
     }
@@ -184,9 +191,11 @@ export default function TermPage({ database, month, setDatabase, notify }) {
       numero: `${month.replace('-', '')}-${String(sequence + 1).padStart(3, '0')}`,
     }));
     notify(
-      openGovPortal
-        ? 'PDF baixado somente neste aparelho. No portal GOV.BR, escolha o arquivo para assinar.'
-        : 'Termo PDF baixado somente neste aparelho.',
+      storageError
+        ? `PDF baixado, mas não foi salvo no servidor: ${storageError}`
+        : openGovPortal
+          ? 'PDF salvo na pasta configurada. No portal GOV.BR, escolha o arquivo para assinar.'
+          : 'Termo salvo na pasta configurada e armazenado no sistema.',
     );
   };
 

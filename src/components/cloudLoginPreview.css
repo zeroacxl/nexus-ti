@@ -98,37 +98,3 @@
   cursor: pointer;
   font-weight: 700;
 }
-.cloud-migration-panel {
-  border-top: 1px solid #e8edf3;
-  margin-top: 24px;
-  padding-top: 18px;
-}
-.cloud-migration-panel h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
-.cloud-migration-panel input[type='file'] {
-  display: block;
-  width: 100%;
-  margin: 16px 0;
-  font-size: 13px;
-}
-.cloud-migration-summary {
-  display: grid;
-  gap: 5px;
-  padding: 12px;
-  margin: 12px 0;
-  border-radius: 9px;
-  background: #eef5ff;
-  color: #24456f;
-  font-size: 13px;
-}
-.cloud-migration-success {
-  background: #e8f6ee;
-  color: #175e35;
-  border-radius: 9px;
-  padding: 12px;
-  margin: 12px 0;
-  font-size: 13px;
-  line-height: 1.5;
-}
