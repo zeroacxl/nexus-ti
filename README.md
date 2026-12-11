@@ -1,29 +1,44 @@
 # Nexus TI
 
-Aplicativo de inventário com modo local e uma interface cloud em Firebase. O backup local permanece sob controle do administrador; esta implementação não acessa nem importa o backup real automaticamente.
+Aplicativo de inventário com modo local e cloud Firebase. O backup local permanece sob controle do administrador; esta implementação não acessa nem importa o backup real automaticamente.
 
 ## Importação completa de backup para Firestore
 
-Em **Ajustes → Backup / Importação para Firebase**, um administrador Firebase ativo pode selecionar no navegador o arquivo JSON exportado pela instalação local. O importador valida `versao: 1`, mostra contagens do arquivo, do Firestore e da mesclagem, e só grava depois de uma confirmação explícita.
+Em **Ajustes → Backup / Importação para Firebase**, um administrador Firebase ativo pode selecionar o JSON exportado pela instalação local. O importador valida `versao: 1`, mostra contagens do arquivo, Firestore e resultado mesclado, e só grava após confirmação explícita.
 
-O serviço usa apenas Firebase Client SDK e a sessão atual. A política de acesso verifica novamente o perfil `admin` ativo; não há credenciais de service account no navegador. A transferência requer que as regras correspondentes estejam publicadas no projeto Firebase e que o navegador esteja conectado.
+O serviço usa Firebase Client SDK e a sessão corrente; perfil e regras verificam administrador ativo. Não usa Firebase Storage, service account nem segredo privilegiado no navegador. As coleções e documentos são criados automaticamente no primeiro `set` do Firestore; não é necessário criá-los manualmente no Console.
 
-### Mapeamento cloud
+### Mapeamento exato Firestore → schema da aplicação
 
-- O documento `nexusData/current` guarda o banco completo usado pela aplicação: `versao`, `config`, `contagens` e seus itens, `padroes`, `termoSeq`, `manutencaoSeq`, `manutencoes`, `termos` e `auditoria`. Campos opcionais e históricos são preservados pelo merge profundo.
-- Para manter compatibilidade com leitores existentes, máquinas agregadas por ID e meses inventariados são espelhadas em `maquinas/{id}`; padrões são espelhados em `modelos/{id}`. As demais entidades e suas propriedades completas permanecem no documento canônico.
-- Em conflitos, dados cloud existentes prevalecem nos campos escalares, campos ausentes são preenchidos pelo backup e listas/históricos são unidos sem apagar valores atuais. `responsaveisTI`, `locais`, `tipos` e `statusLista` são unidas sem duplicatas equivalentes. Sequências usam o maior valor.
-- IDs existentes são preservados. Quando um registro não tem ID, é preparado um identificador determinístico a partir do conteúdo e posição para permitir repetição idempotente.
-- A gravação canônica é transacional. O espelhamento é dividido em lotes seguros. Uma falha parcial é reportada e permite repetir o mesmo arquivo; a conclusão inclui uma releitura do Firestore e comparação de contagens.
-- O documento canônico é limitado a 750 KiB para permanecer abaixo do limite do Firestore. Backups maiores são recusados antes da gravação; a aplicação não divide nem descarta silenciosamente dados.
+| Coleção/documento                | Conteúdo                                                                                                                            |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `nexusConfig/current`            | `versao` e `config` completa, incluindo listas, locais e preferências.                                                              |
+| `nexusSequences/current`         | `termoSeq` por mês e `manutencaoSeq`.                                                                                               |
+| `nexusPatterns/{chave}`          | Um padrão por documento; `record` guarda o objeto integral e `id` guarda o ID de negócio original.                                  |
+| `nexusCounts/{AAAA-MM}`          | Metadados da contagem mensal (sem array de itens).                                                                                  |
+| `nexusCountItems/{chave}`        | Um registro por item e mês: `month`, ID original e `record` integral, preservando histórico mensal.                                 |
+| `nexusAssets/{chave}`            | Visão agregada por ativo: ID original, meses associados e registro mais recente completo.                                           |
+| `nexusTerms/{chave}`             | Um termo por documento, objeto completo em `record`.                                                                                |
+| `nexusMaintenance/{chave}`       | Uma manutenção por documento, objeto completo em `record`.                                                                          |
+| `nexusAudit/{chave}`             | Um evento de auditoria por documento, objeto completo em `record`.                                                                  |
+| `nexusData/current`              | Marcador de versão/schema e auditoria da migração, escrito por último; não contém o banco integral.                                 |
+| `maquinas/{id}` e `modelos/{id}` | Espelhos legados de ativos e padrões para compatibilidade com leitores existentes. O dado canônico permanece nas coleções `nexus*`. |
 
-A leitura cloud pela aplicação hidrata o mesmo schema que as telas usam após login/reload. O fluxo local continua usando seu armazenamento local/API e a importação JSON local existente. O navegador não lê automaticamente arquivos de outra origem: exporte o backup local e selecione-o manualmente na área de Ajustes.
+As chaves técnicas das coleções de entidades são determinísticas e derivadas do tipo e ID original; o ID de negócio e todos os campos opcionais continuam dentro do documento. Itens de contagem são endereçados por mês e ID para que o mesmo ativo possa manter seu histórico mensal.
+
+- O importador faz merge por ID, preserva campos/históricos existentes e não apaga documentos durante a importação. Listas `responsaveisTI`, `locais`, `tipos` e `statusLista` são unidas sem duplicatas equivalentes; sequências usam o maior valor entre backup e nuvem.
+- As gravações são `writeBatch` do Client SDK em grupos de até 350 documentos e aproximadamente 6 MiB estimados por lote. Cada documento canônico é limitado a 750 KiB; arquivos até 50 MiB são aceitos, desde que nenhum documento individual ultrapasse esse limite.
+- Uma falha após alguns lotes é informada; a mesma importação pode ser repetida sem duplicar registros. O marcador `nexusData/current` só é atualizado após os lotes. A conclusão relê todas as coleções, recompõe o schema e compara contagens.
+- No login cloud, Nexus relê as coleções normalizadas e reconstitui o mesmo objeto que as telas usam. O schema antigo `nexusData/current.database` e as coleções legadas são lidos como fonte de compatibilidade e mesclados sem sobrepor os dados canônicos mais recentes.
+- As alterações feitas na aplicação cloud também são gravadas no mesmo mapeamento. Exclusões iniciadas na UI são reconciliadas no salvamento normal; o caminho de importação não executa exclusões.
+
+O modo local continua usando seu IndexedDB/armazenamento local e a importação JSON local existente. O navegador não lê arquivos de outra origem automaticamente: exporte o backup local e selecione-o manualmente na área de Ajustes.
 
 ## Segurança e implantação
 
-- O Firebase Web usa variáveis `VITE_FIREBASE_*` no build; `.env.example` lista apenas os nomes. Não use credenciais do Admin SDK no site.
-- `firestore.rules` e `firestore.regras-em-teste.rules` incluem acesso ao documento canônico somente para administrador ativo, bloqueiam listagem e exclusão desse documento e negam coleções desconhecidas. As regras devem passar pelo Emulator e ser publicadas de forma controlada antes de qualquer importação real. Alterações no repositório **não publicam** regras no Console Firebase.
-- O backup real e dados pessoais não fazem parte do repositório. Use somente fixtures fictícias nos testes.
+- Firebase Web usa variáveis `VITE_FIREBASE_*` no build; `.env.example` lista apenas os nomes. Não incluir credenciais administrativas.
+- `firestore.rules` e `firestore.regras-em-teste.rules` permitem as coleções `nexus*` somente para admin ativo. Listagem e gravação são negadas para anônimos, usuários comuns e perfis inativos; coleções desconhecidas permanecem bloqueadas. Regras versionadas no repositório não são automaticamente publicadas no Firebase Console.
+- O backup real e dados pessoais não fazem parte do repositório. Os testes usam apenas dados fictícios.
 - O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase. Não exponha o backend legado à internet.
 - PDFs de termos e manutenção são baixados pelo navegador; não há envio desses documentos para o servidor.
 
@@ -39,9 +54,9 @@ npm test
 npm run check
 ```
 
-`npm run check` verifica formatação, testes, build e sintaxe Node. A fixture `tests/firestore-backup-plan.test.js` é integral, mas inteiramente fictícia; testa 48 locais, 12 padrões, sete itens em novembro de 2026, cinco manutenções, 14 termos e quatro eventos de auditoria, além de merge idempotente e preservação de campos opcionais.
+`npm run check` verifica formatação, testes, build e sintaxe Node. A fixture fictícia em `tests/firestore-backup-plan.test.js` cobre 48 locais, 12 padrões, sete itens em novembro de 2026, cinco manutenções, 14 termos e quatro eventos de auditoria; também testa idempotência, mesclagem, mapeamento para coleções e reconstituição do schema de UI.
 
-Para os testes das regras, inicie o Firebase Emulator com Firebase CLI e runtime Java compatível:
+Para executar os testes das regras, inicie o Firebase Emulator com Firebase CLI e runtime Java compatível:
 
 ```sh
 npx firebase-tools emulators:start --only firestore --project demo-nexus-ti
@@ -49,15 +64,6 @@ npx firebase-tools emulators:start --only firestore --project demo-nexus-ti
 npm run test:rules
 ```
 
-Os testes de regras criam somente registros fictícios no projeto `demo-nexus-ti`. Se Emulator/Java não estiver disponível, registre a limitação e não considere a política aprovada para produção.
+Os testes do Emulator usam somente registros fictícios no projeto `demo-nexus-ti`. Se Emulator/Java não estiver disponível, não considere as regras aprovadas para produção.
 
-O build hospedado e a configuração Firebase devem ser revisados antes de ativar a importação. Após merge/deploy e publicação das regras aprovadas, o administrador selecionará o arquivo real e confirmará a transferência no navegador. Nenhuma importação real foi executada por este repositório.
-
-## Builds locais e cautelas operacionais
-
-```sh
-npm run build:local
-npm run start:local
-```
-
-`build:local` é bloqueado quando a variável `RENDER` está definida. Não use esse build em hospedagem. As chaves de configuração do Firebase Web são públicas por natureza e não substituem as regras de segurança. Não adicionar credenciais administrativas nem dados/backups institucionais ao repositório.
+A transferência real depende da revisão/publicação controlada das regras e da ação do administrador após o deploy. Nenhuma importação real foi executada por este repositório.

@@ -11,7 +11,19 @@ function isSafeFirestoreId(value) {
     new TextEncoder().encode(value).length <= 1500
   );
 }
-export const MAX_FIRESTORE_DATABASE_BYTES = 750 * 1024;
+export const MAX_FIRESTORE_DOCUMENT_BYTES = 750 * 1024;
+export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
+export const CLOUD_COLLECTIONS = {
+  config: 'nexusConfig',
+  sequences: 'nexusSequences',
+  patterns: 'nexusPatterns',
+  counts: 'nexusCounts',
+  countItems: 'nexusCountItems',
+  assets: 'nexusAssets',
+  terms: 'nexusTerms',
+  maintenance: 'nexusMaintenance',
+  audit: 'nexusAudit',
+};
 const CONFIG_LISTS = ['tipos', 'statusLista', 'responsaveisTI', 'locais'];
 const ENTITY_LISTS = ['padroes', 'manutencoes', 'termos', 'auditoria'];
 
@@ -108,10 +120,8 @@ export function prepareCloudBackup(candidate) {
       ensureEntityId(item, `contagem_${month}`, index),
     );
   }
+  buildFirestoreDocuments(database);
 
-  if (byteLength(database) > MAX_FIRESTORE_DATABASE_BYTES) {
-    fail('O backup excede o limite seguro de tamanho para um documento Firestore.');
-  }
   return { versao: BACKUP_VERSION, database };
 }
 
@@ -227,6 +237,187 @@ export function summarizeCloudDatabase(database) {
     responsaveisTI: config.responsaveisTI?.length || 0,
     locais: config.locais?.length || 0,
   };
+}
+
+function firestoreDocument(collectionName, id, data) {
+  let safeData;
+  try {
+    safeData = JSON.parse(JSON.stringify(data));
+  } catch {
+    fail(`Um registro da coleção ${collectionName} contém um valor não compatível.`);
+  }
+  if (byteLength(safeData) > MAX_FIRESTORE_DOCUMENT_BYTES) {
+    fail(`Um documento da coleção ${collectionName} excede o limite seguro do Firestore.`);
+  }
+  return { collection: collectionName, id, data: safeData };
+}
+
+function cloudDocumentId(kind, id) {
+  return `${kind}_${stableHash([kind, id])}`;
+}
+
+/** Converts the complete app database into safe, independently upsertable Firestore documents. */
+export function buildFirestoreDocuments(database) {
+  const knownRootFields = new Set([
+    'versao',
+    'config',
+    'contagens',
+    'padroes',
+    'termoSeq',
+    'manutencaoSeq',
+    'manutencoes',
+    'termos',
+    'auditoria',
+  ]);
+  const extras = Object.fromEntries(
+    Object.entries(database).filter(([key]) => !knownRootFields.has(key)),
+  );
+  const writes = [
+    firestoreDocument(CLOUD_COLLECTIONS.config, 'current', {
+      versao: database.versao || 1,
+      config: structuredClone(database.config || {}),
+      extras: structuredClone(extras),
+    }),
+    firestoreDocument(CLOUD_COLLECTIONS.sequences, 'current', {
+      termoSeq: structuredClone(database.termoSeq || {}),
+      manutencaoSeq: Math.max(1, Number(database.manutencaoSeq) || 1),
+    }),
+  ];
+
+  for (const pattern of database.padroes || []) {
+    writes.push(
+      firestoreDocument(CLOUD_COLLECTIONS.patterns, cloudDocumentId('pattern', pattern.id), {
+        id: pattern.id,
+        record: structuredClone(pattern),
+      }),
+    );
+  }
+
+  const assets = new Map();
+  for (const [month, count] of Object.entries(database.contagens || {})) {
+    const { itens = [], ...metadata } = count || {};
+    writes.push(
+      firestoreDocument(CLOUD_COLLECTIONS.counts, month, {
+        month,
+        record: structuredClone(metadata),
+      }),
+    );
+    for (const item of itens) {
+      writes.push(
+        firestoreDocument(
+          CLOUD_COLLECTIONS.countItems,
+          cloudDocumentId('count', `${month}:${item.id}`),
+          { month, id: item.id, record: structuredClone(item) },
+        ),
+      );
+      const existing = assets.get(item.id);
+      if (!existing) {
+        assets.set(item.id, { record: item, months: new Set([month]) });
+      } else {
+        existing.months.add(month);
+        if (
+          (Date.parse(item.dataHora || '') || 0) >=
+          (Date.parse(existing.record.dataHora || '') || 0)
+        ) {
+          existing.record = mergePreferCurrent(item, existing.record);
+        }
+      }
+    }
+  }
+
+  for (const [id, asset] of assets) {
+    writes.push(
+      firestoreDocument(CLOUD_COLLECTIONS.assets, cloudDocumentId('asset', id), {
+        id,
+        months: [...asset.months].sort(),
+        record: structuredClone(asset.record),
+      }),
+    );
+  }
+
+  for (const [key, collectionName] of [
+    ['termos', CLOUD_COLLECTIONS.terms],
+    ['manutencoes', CLOUD_COLLECTIONS.maintenance],
+    ['auditoria', CLOUD_COLLECTIONS.audit],
+  ]) {
+    for (const record of database[key] || []) {
+      writes.push(
+        firestoreDocument(collectionName, cloudDocumentId(key, record.id), {
+          id: record.id,
+          record: structuredClone(record),
+        }),
+      );
+    }
+  }
+  return writes;
+}
+
+/** Rehydrates the UI database schema from the normalized cloud collection documents. */
+export function restoreCloudDatabase(collections, baseDatabase = bancoVazio()) {
+  const database = structuredClone(baseDatabase);
+  const docs = name => (Array.isArray(collections[name]) ? collections[name] : []);
+  const config = docs(CLOUD_COLLECTIONS.config).find(item => item.id === 'current');
+  const sequences = docs(CLOUD_COLLECTIONS.sequences).find(item => item.id === 'current');
+  if (config?.config) database.config = { ...database.config, ...structuredClone(config.config) };
+  if (isRecord(config?.extras)) Object.assign(database, structuredClone(config.extras));
+  if (config?.versao !== undefined) database.versao = config.versao;
+  if (sequences) {
+    database.termoSeq = structuredClone(sequences.termoSeq || {});
+    database.manutencaoSeq = Math.max(1, Number(sequences.manutencaoSeq) || 1);
+  }
+
+  database.padroes = docs(CLOUD_COLLECTIONS.patterns)
+    .map(item => item.record)
+    .filter(isRecord)
+    .map(item => structuredClone(item));
+  database.contagens = {};
+  for (const count of docs(CLOUD_COLLECTIONS.counts)) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(count.month) || !isRecord(count.record)) continue;
+    database.contagens[count.month] = { ...structuredClone(count.record), itens: [] };
+  }
+  const countItemDocs = docs(CLOUD_COLLECTIONS.countItems);
+  for (const item of countItemDocs) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(item.month) || !isRecord(item.record)) continue;
+    database.contagens[item.month] ||= {
+      criadaEm: new Date().toISOString(),
+      validada: false,
+      validadaEm: '',
+      itens: [],
+    };
+    if (!database.contagens[item.month].itens.some(existing => existing.id === item.id)) {
+      database.contagens[item.month].itens.push(structuredClone(item.record));
+    }
+  }
+  if (!countItemDocs.length) {
+    for (const asset of docs(CLOUD_COLLECTIONS.assets)) {
+      if (!isRecord(asset.record) || !Array.isArray(asset.months)) continue;
+      for (const month of asset.months) {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) continue;
+        database.contagens[month] ||= {
+          criadaEm: new Date().toISOString(),
+          validada: false,
+          validadaEm: '',
+          itens: [],
+        };
+        if (!database.contagens[month].itens.some(existing => existing.id === asset.id)) {
+          database.contagens[month].itens.push({ ...structuredClone(asset.record), id: asset.id });
+        }
+      }
+    }
+  }
+  database.termos = docs(CLOUD_COLLECTIONS.terms)
+    .map(item => item.record)
+    .filter(isRecord)
+    .map(item => structuredClone(item));
+  database.manutencoes = docs(CLOUD_COLLECTIONS.maintenance)
+    .map(item => item.record)
+    .filter(isRecord)
+    .map(item => structuredClone(item));
+  database.auditoria = docs(CLOUD_COLLECTIONS.audit)
+    .map(item => item.record)
+    .filter(isRecord)
+    .map(item => structuredClone(item));
+  return database;
 }
 
 export function previewCloudBackup(backupDatabase, cloudDatabase) {
@@ -354,7 +545,7 @@ export async function executeBatchedUpserts(
     while (offset < writes.length && chunk.length < chunkSize) {
       const write = writes[offset];
       const size = new TextEncoder().encode(JSON.stringify(write)).length + 1024;
-      if (size > MAX_FIRESTORE_DATABASE_BYTES) {
+      if (size > MAX_FIRESTORE_DOCUMENT_BYTES + 4096) {
         throw new Error('Um registro excede o limite seguro para gravação no Firestore.');
       }
       if (chunk.length && estimatedBytes + size > maxEstimatedBytes) break;

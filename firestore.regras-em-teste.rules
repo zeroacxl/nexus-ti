@@ -1,5 +1,5 @@
-// Regras candidatas: somente para Firebase Emulator. NÃO são as regras de produção.
-// firestore.rules continua negando tudo até os testes do Emulator serem aprovados.
+// Regras candidatas para Firebase Emulator e revisão antes de publicação controlada.
+// A cópia em firestore.rules não implica deploy no projeto Firebase.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -145,32 +145,95 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    function validNexusDatabaseDocument() {
-      let envelope = request.resource.data;
-      let database = envelope.database;
-      return envelope.keys().hasAll(['versao', 'database', 'updatedBy', 'updatedAt']) &&
-        envelope.keys().hasOnly(['versao', 'database', 'updatedBy', 'updatedAt']) &&
-        envelope.versao == 1 &&
-        envelope.updatedBy == request.auth.uid &&
-        envelope.updatedAt == request.time &&
-        database is map &&
-        database.versao == 1 &&
-        database.config is map &&
-        database.padroes is list &&
-        database.contagens is map &&
-        database.termoSeq is map &&
-        database.manutencaoSeq is number &&
-        database.manutencoes is list &&
-        database.termos is list &&
-        database.auditoria is list;
+    function validNexusManifest() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['versao', 'schema', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['versao', 'schema', 'updatedBy', 'updatedAt']) &&
+        data.versao == 2 &&
+        data.schema == 'nexus-normalized-v1' &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    function validManagedCloudDocument() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['updatedBy', 'updatedAt']) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
     }
 
     match /nexusData/{documentId} {
       allow get: if admin() && documentId == 'current';
       allow list: if false;
       allow create, update: if admin() &&
-        documentId == 'current' && validNexusDatabaseDocument();
+        documentId == 'current' && validNexusManifest();
       allow delete: if false;
+    }
+
+    match /nexusConfig/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && documentId == 'current' &&
+        validManagedCloudDocument() && request.resource.data.config is map;
+      allow delete: if false;
+    }
+
+    match /nexusSequences/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && documentId == 'current' &&
+        validManagedCloudDocument() && request.resource.data.termoSeq is map &&
+        request.resource.data.manutencaoSeq is number;
+      allow delete: if false;
+    }
+
+    match /nexusPatterns/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.id is string && request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusCounts/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.month is string && request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusCountItems/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.month is string && request.resource.data.id is string &&
+        request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusAssets/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.id is string && request.resource.data.months is list &&
+        request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusTerms/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.id is string && request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusMaintenance/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.id is string && request.resource.data.record is map;
+      allow delete: if admin();
+    }
+
+    match /nexusAudit/{documentId} {
+      allow get, list: if admin();
+      allow create, update: if admin() && validManagedCloudDocument() &&
+        request.resource.data.id is string && request.resource.data.record is map;
+      allow delete: if admin();
     }
 
     match /{document=**} {

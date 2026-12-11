@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCompatibilityDocuments,
+  assertCloudAdminSession,
+  buildFirestoreDocuments,
+  CLOUD_COLLECTIONS,
   executeBatchedUpserts,
   mergeCloudBackup,
   prepareCloudBackup,
   previewCloudBackup,
+  restoreCloudDatabase,
   summarizeCloudDatabase,
 } from '../src/lib/firestoreBackupPlan.js';
 
@@ -139,6 +143,21 @@ test('valida e resume backup fictício integral, preservando campos e histórico
   );
 });
 
+test('exige sessão atual e perfil de administrador ativo para qualquer importação cloud', () => {
+  const user = { uid: 'admin-ficticio' };
+  const activeAdmin = { perfil: 'admin', ativo: true };
+  assert.doesNotThrow(() => assertCloudAdminSession(user, user, activeAdmin));
+  assert.throws(() => assertCloudAdminSession(user, { uid: 'outra-sessao' }, activeAdmin), {
+    code: 'auth/unauthenticated',
+  });
+  assert.throws(() => assertCloudAdminSession(user, user, { perfil: 'usuario', ativo: true }), {
+    code: 'permission-denied',
+  });
+  assert.throws(() => assertCloudAdminSession(user, user, { perfil: 'admin', ativo: false }), {
+    code: 'permission-denied',
+  });
+});
+
 test('prepara IDs ausentes deterministicamente e rejeita versão ou estrutura incompatível', () => {
   const fixture = makeFixture();
   fixture.termos[0].id = undefined;
@@ -216,6 +235,44 @@ test('prévia discrimina backup, nuvem e resultado; compatibilidade agrega máqu
   assert.deepEqual(machine.data.mesesInventariados, ['2026-11']);
   assert.equal(machine.data.criadoPor, 'admin-ficticio');
   assert.equal(pattern.id, 'padrao-ficticio-1');
+});
+
+test('mapeia o banco em coleções Firestore separadas e reconstrói o schema usado pela UI', () => {
+  const fixture = makeFixture();
+  fixture.campoRaizOpcional = { historico: ['Campo fictício'] };
+  const database = prepareCloudBackup(fixture).database;
+  const writes = buildFirestoreDocuments(database);
+  const byCollection = Object.groupBy(writes, write => write.collection);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.config].length, 1);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.sequences].length, 1);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.patterns].length, 12);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.counts].length, 2);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.countItems].length, 8);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.assets].length, 8);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.terms].length, 14);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.maintenance].length, 5);
+  assert.equal(byCollection[CLOUD_COLLECTIONS.audit].length, 4);
+
+  const restored = restoreCloudDatabase(
+    Object.fromEntries(
+      Object.entries(byCollection).map(([name, items]) => [
+        name,
+        items.map(item => ({ id: item.id, ...item.data })),
+      ]),
+    ),
+  );
+  assert.deepEqual(summarizeCloudDatabase(restored), summarizeCloudDatabase(database));
+  assert.equal(restored.contagens['2026-11'].itens.length, 7);
+  assert.equal(restored.termos[0].opcional, 'Campo fictício');
+  assert.equal(restored.termoSeq['2026-11'], 14);
+  assert.equal(restored.manutencaoSeq, 5);
+  assert.deepEqual(restored.campoRaizOpcional, { historico: ['Campo fictício'] });
+});
+
+test('limita tamanho por documento, não pelo tamanho total do arquivo', () => {
+  const database = makeFixture();
+  database.termos[0].detalheExtenso = 'x'.repeat(800 * 1024);
+  assert.throws(() => prepareCloudBackup(database), /excede o limite seguro/i);
 });
 
 test('divide gravações em lotes por registros e explica falha parcial sem perder progresso', async () => {

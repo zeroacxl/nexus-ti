@@ -254,47 +254,76 @@ test('administrador gerencia perfis, modelos e remoção de máquinas', async ()
   await assertSucceeds(deleteDoc(doc(admin, 'maquinas/maquina-demo')));
 });
 
-test('dados importados do Nexus ficam acessíveis somente a admin ativo', async () => {
+test('coleções normalizadas do Nexus são graváveis somente por admin ativo', async () => {
   const anonymous = environment.unauthenticatedContext().firestore();
   const inactive = environment.authenticatedContext('inativo-teste').firestore();
   const user = environment.authenticatedContext('usuario-teste').firestore();
   const admin = environment.authenticatedContext('admin-teste').firestore();
-  const anonymousDoc = doc(anonymous, 'nexusData/current');
-  const inactiveDoc = doc(inactive, 'nexusData/current');
-  const userDoc = doc(user, 'nexusData/current');
-  const adminDoc = doc(admin, 'nexusData/current');
 
-  await assertFails(getDoc(anonymousDoc));
-  await assertFails(getDoc(inactiveDoc));
-  await assertFails(getDoc(userDoc));
   await assertSucceeds(
-    setDoc(adminDoc, {
-      versao: 1,
-      database: {
-        versao: 1,
-        config: { locais: ['Sala fictícia'] },
-        padroes: [],
-        contagens: {},
-        termoSeq: {},
-        manutencaoSeq: 1,
-        manutencoes: [],
-        termos: [],
-        auditoria: [],
-      },
+    setDoc(doc(admin, 'nexusData/current'), {
+      versao: 2,
+      schema: 'nexus-normalized-v1',
       updatedBy: 'admin-teste',
       updatedAt: serverTimestamp(),
     }),
   );
-  await assertSucceeds(getDoc(adminDoc));
+  const fixtures = [
+    ['nexusConfig/current', { config: {} }],
+    ['nexusSequences/current', { termoSeq: {}, manutencaoSeq: 1 }],
+    ['nexusPatterns/pattern-demo', { id: 'pattern-demo', record: { id: 'pattern-demo' } }],
+    ['nexusCounts/2026-11', { month: '2026-11', record: { validada: false } }],
+    [
+      'nexusCountItems/count-demo',
+      { id: 'item-demo', month: '2026-11', record: { id: 'item-demo' } },
+    ],
+    [
+      'nexusAssets/asset-demo',
+      { id: 'item-demo', months: ['2026-11'], record: { id: 'item-demo' } },
+    ],
+    ['nexusTerms/term-demo', { id: 'term-demo', record: { id: 'term-demo' } }],
+    [
+      'nexusMaintenance/maintenance-demo',
+      { id: 'maintenance-demo', record: { id: 'maintenance-demo' } },
+    ],
+    ['nexusAudit/audit-demo', { id: 'audit-demo', record: { id: 'audit-demo' } }],
+  ];
+
+  for (const [path, fields] of fixtures) {
+    const [, collectionName] = path.match(/^([^/]+)/) || [];
+    const adminDocument = doc(admin, path);
+    await assertSucceeds(
+      setDoc(adminDocument, {
+        ...fields,
+        updatedBy: 'admin-teste',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(getDoc(adminDocument));
+    await assertFails(getDoc(doc(anonymous, path)));
+    await assertFails(
+      setDoc(doc(anonymous, path), {
+        ...fields,
+        updatedBy: 'anonimo',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(getDoc(doc(inactive, path)));
+    await assertFails(getDoc(doc(user, path)));
+    await assertFails(
+      setDoc(doc(user, path), {
+        ...fields,
+        updatedBy: 'usuario-teste',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    if (['nexusConfig', 'nexusSequences'].includes(collectionName)) {
+      await assertFails(deleteDoc(adminDocument));
+    } else {
+      await assertSucceeds(deleteDoc(adminDocument));
+    }
+  }
   await assertFails(getDocs(collection(admin, 'nexusData')));
-  await assertFails(
-    setDoc(doc(user, 'nexusData/current'), {
-      versao: 1,
-      database: { versao: 1 },
-      updatedBy: 'usuario-teste',
-      updatedAt: serverTimestamp(),
-    }),
-  );
 });
 
 test('nega coleções fora do esquema autorizado', async () => {

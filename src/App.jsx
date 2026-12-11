@@ -676,7 +676,7 @@ export default function App({
     try {
       // Mantém a API para o modo local quando ela está ativa. Em produção ou sem API,
       // grava diretamente no Firestore, sem interpretar respostas HTML como JSON.
-      const savedByLegacyApi = !import.meta.env.PROD && (await saveDBToServer(next));
+      const savedByLegacyApi = !cloudUser && !import.meta.env.PROD && (await saveDBToServer(next));
       if (!savedByLegacyApi) await saveMachineToFirestore(item, month);
     } catch (error) {
       setToast(explainFirestoreInventoryError(error));
@@ -823,7 +823,8 @@ export default function App({
         const next = structuredClone(db);
         next.contagens[month].itens = items.filter(current => current.id !== id);
         try {
-          const savedByLegacyApi = !import.meta.env.PROD && (await saveDBToServer(next));
+          const savedByLegacyApi =
+            !cloudUser && !import.meta.env.PROD && (await saveDBToServer(next));
           if (!savedByLegacyApi) await deleteMachineFromFirestore(id, month);
           commit(next, 'Ativo excluído');
         } catch (error) {
@@ -843,7 +844,7 @@ export default function App({
         setToast('Os equipamentos selecionados já estão com este status.');
         return false;
       }
-      saveDB(result.database);
+      if (!cloudUser) saveDB(result.database);
       commit(
         result.database,
         `${result.changed} equipamento(s) alterado(s) e salvos como ${status}.`,
