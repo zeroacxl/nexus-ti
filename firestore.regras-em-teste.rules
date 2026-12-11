@@ -32,10 +32,16 @@ service cloud.firestore {
     function validProfile() {
       let data = request.resource.data;
       return data.keys().hasAll(['nome', 'perfil', 'ativo']) &&
-        data.keys().hasOnly(['nome', 'perfil', 'ativo']) &&
+        data.keys().hasOnly(['nome', 'usuario', 'emailInterno', 'perfil', 'ativo']) &&
         data.nome is string && data.nome.size() > 0 && data.nome.size() <= 100 &&
         data.perfil in ['admin', 'usuario'] &&
-        data.ativo is bool;
+        data.ativo is bool &&
+        (data.keys().hasAny(['usuario', 'emailInterno']) ==
+          data.keys().hasAll(['usuario', 'emailInterno'])) &&
+        (!data.keys().hasAll(['usuario', 'emailInterno']) ||
+          (data.usuario is string &&
+            data.usuario.matches('^[a-z0-9._-]{1,40}$') &&
+            data.emailInterno == data.usuario + '@nexusti.local'));
     }
 
     function shortString(value, maximum) {

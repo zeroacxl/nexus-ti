@@ -3,6 +3,7 @@ import { createUserWithEmailAndPassword, deleteUser, getAuth, signOut } from 'fi
 import { doc, setDoc } from 'firebase/firestore';
 import { firebaseApp, firestore, getFirebaseAuth } from './firebaseClient.js';
 import { isCloudAdmin, loadCloudProfile } from './cloudAccess.js';
+import { prepareAdminUser } from './usernameAuth.js';
 
 let secondaryAppSequence = 0;
 
@@ -12,8 +13,8 @@ function errorWithCode(code, message, cause) {
   return error;
 }
 
-export async function createAdminUser(email, password) {
-  const normalizedEmail = String(email || '').trim();
+export async function createAdminUser(name, username, password) {
+  const profile = prepareAdminUser(name, username);
   if (!password || password.length < 6) {
     throw errorWithCode('auth/weak-password', 'A senha precisa ter ao menos seis caracteres.');
   }
@@ -41,18 +42,14 @@ export async function createAdminUser(email, password) {
     secondaryAuth = getAuth(secondaryApp);
     const credential = await createUserWithEmailAndPassword(
       secondaryAuth,
-      normalizedEmail,
+      profile.emailInterno,
       password,
     );
     createdUser = credential.user;
 
-    await setDoc(doc(firestore, 'perfis', createdUser.uid), {
-      nome: normalizedEmail.slice(0, 100),
-      perfil: 'admin',
-      ativo: true,
-    });
+    await setDoc(doc(firestore, 'perfis', createdUser.uid), profile);
 
-    return { uid: createdUser.uid, email: createdUser.email || normalizedEmail };
+    return { uid: createdUser.uid, nome: profile.nome, usuario: profile.usuario };
   } catch (cause) {
     if (createdUser) {
       try {

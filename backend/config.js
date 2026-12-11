@@ -5,7 +5,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 
 module.exports = Object.freeze({
-  VERSION: '3.31.1',
+  VERSION: '3.31.2',
   PORT: Number(process.env.NEXUS_PORT || 5173),
   HOST: process.env.NEXUS_HOST || '0.0.0.0',
   ROOT,

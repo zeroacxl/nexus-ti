@@ -161,3 +161,10 @@
   border: 1px solid #cbd6e4;
   border-radius: 9px;
 }
+.cloud-user-login-preview {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #eef5ff;
+  color: #24456f;
+  font-size: 13px;
+}
