@@ -9,6 +9,7 @@ import {
   signOut,
 } from '../lib/firebaseClient.js';
 import { isCloudAdmin, readCloudProfileState, subscribeCloudProfile } from '../lib/cloudAccess.js';
+import { resolveAuthLoginEmail } from '../lib/usernameAuth.js';
 import {
   createCloudProfileSession,
   describeProfileState,
@@ -40,7 +41,7 @@ export default function CloudLoginPreview() {
   const profileSessionRef = useRef(null);
   const isAdmin = isCloudAdmin(profileState.profile);
   const adminProfileError = describeProfileState(profileState);
-  const [email, setEmail] = useState('');
+  const [loginIdentifier, setLoginIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,10 +90,15 @@ export default function CloudLoginPreview() {
     setMessage('');
     setBusy(true);
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      const authEmail = resolveAuthLoginEmail(loginIdentifier);
+      await signInWithEmailAndPassword(auth, authEmail, password);
       setPassword('');
     } catch (error) {
-      setMessage(loginErrorMessage(error));
+      setMessage(
+        ['username/invalid', 'auth/login-required'].includes(error?.code)
+          ? error.message
+          : loginErrorMessage(error),
+      );
     } finally {
       setBusy(false);
     }
@@ -106,13 +112,17 @@ export default function CloudLoginPreview() {
       );
       return;
     }
-    if (!email.trim()) {
+    if (!loginIdentifier.trim()) {
       setMessage('Informe seu e-mail para solicitar a recuperação de senha.');
+      return;
+    }
+    if (!loginIdentifier.includes('@')) {
+      setMessage('Para redefinir a senha de uma conta interna, solicite ajuda ao administrador.');
       return;
     }
     setBusy(true);
     try {
-      await sendPasswordResetEmail(auth, email.trim());
+      await sendPasswordResetEmail(auth, loginIdentifier.trim());
       setMessage(recoverySuccessMessage());
     } catch (error) {
       setMessage(recoveryErrorMessage(error));
@@ -180,15 +190,18 @@ export default function CloudLoginPreview() {
           <p role="status">Verificando acesso…</p>
         ) : (
           <>
-            <p>Entre com o e-mail e a senha cadastrados pelo administrador.</p>
+            <p>Entre com seu usuário ou e-mail e a senha cadastrados pelo administrador.</p>
             <form onSubmit={login}>
-              <label htmlFor="cloud-email">E-mail</label>
+              <label htmlFor="cloud-login-identifier">Usuário ou e-mail</label>
               <input
-                id="cloud-email"
-                type="email"
-                value={email}
-                onChange={event => setEmail(event.target.value)}
-                autoComplete="email"
+                id="cloud-login-identifier"
+                type="text"
+                value={loginIdentifier}
+                onChange={event => setLoginIdentifier(event.target.value)}
+                placeholder="ex.: douglas.monteiro ou felipsa2@gmail.com"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 required
               />
               <label htmlFor="cloud-password">Senha</label>

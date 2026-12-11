@@ -203,6 +203,24 @@ test('administrador gerencia perfis, modelos e remoção de máquinas', async ()
       ativo: true,
     }),
   );
+  await assertSucceeds(
+    setDoc(doc(admin, 'perfis/novo-admin-com-login'), {
+      nome: 'Douglas Monteiro',
+      usuario: 'douglas.monteiro',
+      emailInterno: 'douglas.monteiro@nexusti.local',
+      perfil: 'admin',
+      ativo: true,
+    }),
+  );
+  await assertFails(
+    setDoc(doc(admin, 'perfis/login-inconsistente'), {
+      nome: 'Login inconsistente',
+      usuario: 'Douglas Monteiro',
+      emailInterno: 'douglas.monteiro@nexusti.local',
+      perfil: 'admin',
+      ativo: true,
+    }),
+  );
   await assertFails(
     setDoc(doc(admin, 'perfis/admin-teste'), {
       nome: 'Tentativa de autoedição',

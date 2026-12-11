@@ -1,7 +1,7 @@
 {
   "name": "inventario-ti-react",
   "private": true,
-  "version": "3.31.1",
+  "version": "3.31.2",
   "type": "module",
   "engines": {
     "node": ">=24.12.0"
@@ -11,7 +11,7 @@
     "build": "vite build",
     "build:local": "vite build --mode local-legacy",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js tests/cloud-profile-state.test.js tests/firestore-migration-plan.test.js tests/firebase-init.test.js tests/firestore-inventory.test.js tests/api-client.test.js",
+    "test": "node --test tests/security-boundary.test.js tests/auth-feedback.test.js tests/cloud-profile-state.test.js tests/username-auth.test.js tests/firestore-migration-plan.test.js tests/firebase-init.test.js tests/firestore-inventory.test.js tests/api-client.test.js",
     "test:rules": "node --test tests/firestore-rules.test.js",
     "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",
     "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"backend/**/*.js\" vite.config.js \"tests/**/*.js\"",

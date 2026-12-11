@@ -18,6 +18,8 @@ test('as regras configuradas restringem acesso a perfis ativos e fecham coleçõ
   assert.match(rules, /function admin\(\)/);
   assert.match(rules, /profile\(\)\.ativo == true/);
   assert.match(rules, /profile\(\)\.perfil in \['admin', 'usuario'\]/);
+  assert.match(rules, /data\.usuario\.matches\(/);
+  assert.match(rules, /data\.emailInterno == data\.usuario/);
   assert.match(rules, /allow get: if signedIn\(\) && \(request\.auth\.uid == uid \|\| admin\(\)\)/);
   assert.match(rules, /request\.resource\.data\.origem != 'importacao' \|\| admin\(\)/);
   assert.match(rules, /match \/\{document=\*\*\}/);
@@ -125,6 +127,7 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   const settings = read('src/pages/SettingsPage.jsx');
   const panel = read('src/components/CloudUserCreationPanel.jsx');
   const service = read('src/lib/cloudUserAdmin.js');
+  const usernameAuth = read('src/lib/usernameAuth.js');
   const profileAccess = read('src/lib/cloudAccess.js');
   const styles = read('src/styles/app.css');
   assert.match(login, /lazy\(\(\) => import\('\.\/CloudUserCreationPanel\.jsx'\)\)/);
@@ -134,20 +137,23 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   assert.match(settings, /<h3 id="settings-users-title">Usuários<\/h3>/);
   assert.match(settings, /Criar usuário/);
   assert.doesNotMatch(app, /cloud-admin-action/);
-  assert.match(panel, /type="email"/);
+  assert.match(panel, /new-user-name/);
+  assert.match(panel, /new-user-username/);
+  assert.doesNotMatch(panel, /type="email"|new-user-email/);
   assert.match(panel, /minLength=\{6\}/);
   assert.match(panel, /password !== passwordConfirmation/);
-  assert.match(panel, /Este e-mail já está cadastrado/);
-  assert.match(panel, /senha precisa ter ao menos seis caracteres/);
-  assert.match(panel, /endereço de e-mail válido/);
-  assert.match(panel, /Falha de rede/);
+  assert.match(panel, /userCreationErrorMessage/);
+  assert.match(panel, /Login: <strong>\{loginPreview\}<\/strong>/);
+  assert.match(usernameAuth, /Falha de rede/);
   assert.match(service, /initializeApp\(firebaseApp\.options, appName\)/);
   assert.match(service, /getAuth\(secondaryApp\)/);
-  assert.match(service, /createUserWithEmailAndPassword\(\s*secondaryAuth/);
+  assert.match(service, /createAdminUser\(name, username, password\)/);
   assert.match(
     service,
-    /nome: normalizedEmail\.slice\(0, 100\),[\s\S]*perfil: 'admin',[\s\S]*ativo: true/,
+    /createUserWithEmailAndPassword\(\s*secondaryAuth,[\s\S]*profile\.emailInterno/,
   );
+  assert.match(service, /setDoc\(doc\(firestore, 'perfis', createdUser\.uid\), profile\)/);
+  assert.match(service, /prepareAdminUser\(name, username\)/);
   assert.match(service, /loadCloudProfile\(requester\)/);
   assert.match(service, /deleteApp\(secondaryApp\)/);
   assert.match(profileAccess, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);

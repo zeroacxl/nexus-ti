@@ -1,4 +1,5 @@
-const INVALID_CREDENTIALS = 'Não foi possível entrar. Confira o e-mail e a senha cadastrados.';
+const INVALID_CREDENTIALS =
+  'Não foi possível entrar. Confira seu usuário ou e-mail e a senha cadastrados.';
 const GENERIC_RECOVERY =
   'Se houver uma conta para esse e-mail, você receberá as instruções de recuperação.';
 
@@ -16,7 +17,7 @@ export function loginErrorMessage(error) {
     case 'auth/unauthorized-domain':
       return 'Este endereço ainda não está autorizado no Firebase Authentication.';
     case 'auth/operation-not-allowed':
-      return 'O acesso por e-mail e senha não está habilitado no Firebase Authentication.';
+      return 'O acesso com usuário/e-mail e senha não está habilitado no Firebase Authentication.';
     case 'auth/invalid-api-key':
     case 'auth/app-not-authorized':
       return 'A configuração web deste aplicativo não foi autorizada no projeto Firebase.';

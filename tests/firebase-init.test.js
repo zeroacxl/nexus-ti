@@ -48,7 +48,9 @@ test('Firebase app initialization precedes lazy Auth creation with one canonical
     '/src/components/CloudUserCreationPanel.jsx',
   );
   const createUserForm = renderToString(React.createElement(CloudUserCreationPanel));
-  assert.match(createUserForm, /new-user-email/);
+  assert.match(createUserForm, /new-user-name/);
+  assert.match(createUserForm, /new-user-username/);
+  assert.doesNotMatch(createUserForm, /type="email"/);
   assert.match(createUserForm, /new-user-password/);
   assert.match(createUserForm, /new-user-password-confirmation/);
   const previousWindow = globalThis.window;
