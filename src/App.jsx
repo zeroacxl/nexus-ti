@@ -133,7 +133,8 @@ function download(name, data, type) {
 
 export default function App({
   cloudUser = null,
-  adminProfileError = '',
+  cloudProfileStatus = 'loading',
+  cloudProfileDiagnostic = '',
   onCloudLogout,
   canImportBackup = false,
   backupImportPanel = null,
@@ -1144,9 +1145,14 @@ export default function App({
           </div>
         </header>
 
-        {cloudUser && adminProfileError && (
-          <div className="cloud-admin-profile-warning" role="alert">
-            {adminProfileError}
+        {cloudUser && cloudProfileStatus !== 'active-admin' && cloudProfileDiagnostic && (
+          <div
+            className="cloud-admin-profile-warning"
+            role={cloudProfileStatus === 'loading' ? 'status' : 'alert'}
+            data-profile-status={cloudProfileStatus}
+            aria-live="polite"
+          >
+            {cloudProfileDiagnostic}
           </div>
         )}
 
@@ -1452,6 +1458,7 @@ export default function App({
               appInstalled={Boolean(appInstalled)}
               canManageUsers={Boolean(cloudUser && canManageUsers)}
               userCreationPanel={userCreationPanel}
+              cloudMode={Boolean(cloudUser)}
             />
           )}
         </Suspense>

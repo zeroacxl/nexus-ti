@@ -12,6 +12,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { APP_VERSION } from '../lib/appVersion.js';
 
 const links = [
   ['contagem', ScanLine, 'Contagem'],
@@ -63,7 +64,7 @@ export default function Sidebar({ page, setPage, open, setOpen }) {
         </i>
       </div>
       <div className="side-foot">
-        Nexus Inventory <span>v3.8</span>
+        Nexus Inventory <span>v{APP_VERSION}</span>
       </div>
     </aside>
   );

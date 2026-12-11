@@ -1,90 +1,82 @@
-import {
-  collection,
-  doc,
-  documentId,
-  getDoc,
-  getDocs,
-  onSnapshot,
-  query,
-  where,
-} from 'firebase/firestore';
+import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { firestore } from './firebaseClient.js';
+import {
+  profileErrorState,
+  profileStateFromDocument,
+  unauthenticatedProfileState,
+} from './cloudProfileState.js';
 
-const allowedRoles = new Set(['admin', 'usuario']);
-
-function profileFromData(user, data) {
-  if (!data || data.ativo !== true || !allowedRoles.has(data.perfil)) return null;
-  return {
-    uid: user.uid,
-    email: user.email || '',
-    nome: typeof data.nome === 'string' ? data.nome.slice(0, 100) : '',
-    perfil: data.perfil,
-    ativo: true,
-  };
+function projectId() {
+  return firestore?.app?.options?.projectId || '';
 }
 
-function profileQuery(uid) {
-  return query(collection(firestore, 'perfis'), where(documentId(), '==', uid));
+function configurationError(user) {
+  return profileErrorState(
+    user,
+    Object.assign(new Error('Firestore não está configurado neste build.'), {
+      code: 'firestore/not-configured',
+    }),
+    projectId(),
+  );
 }
 
-async function loadCloudProfileWithGetDocs(user) {
-  const snapshot = await getDocs(profileQuery(user.uid));
-  return profileFromData(user, snapshot.docs[0]?.data());
-}
+export async function readCloudProfileState(user) {
+  if (!user?.uid) return unauthenticatedProfileState(projectId());
+  if (!firestore) return configurationError(user);
 
-/** Reads the exact profile document, then uses a one-time query if the read transport fails. */
-export async function loadCloudProfile(user) {
-  if (!user?.uid) return null;
-  if (!firestore) throw new Error('Firestore não está configurado neste ambiente.');
   try {
     const snapshot = await getDoc(doc(firestore, 'perfis', user.uid));
-    return profileFromData(user, snapshot.exists() ? snapshot.data() : null);
+    return profileStateFromDocument(
+      user,
+      snapshot.exists(),
+      snapshot.exists() ? snapshot.data() : null,
+      projectId(),
+    );
   } catch (error) {
-    try {
-      return await loadCloudProfileWithGetDocs(user);
-    } catch {
-      throw error;
-    }
+    return profileErrorState(user, error, projectId());
   }
 }
 
-/** Watches an authenticated profile, then falls back to a one-time getDocs read on listener errors. */
-export function subscribeCloudProfile(user, onProfile, onError = () => {}) {
+/** Only active, recognized profiles are returned to privileged write services. */
+export async function loadCloudProfile(user) {
+  const state = await readCloudProfileState(user);
+  if (state.status === 'active-admin' || state.status === 'active-user') return state.profile;
+  if (['permission-denied', 'network-error', 'firestore-error'].includes(state.status)) {
+    throw Object.assign(new Error(state.message), { code: state.code });
+  }
+  return null;
+}
+
+/** Subscribes to this user's exact profile document; no collection scans are used. */
+export function subscribeCloudProfile(user, onState) {
   if (!user?.uid) {
-    onProfile(null);
+    onState(unauthenticatedProfileState(projectId()));
     return () => {};
   }
   if (!firestore) {
-    onError(new Error('Firestore não está configurado neste ambiente.'));
+    onState(configurationError(user));
     return () => {};
   }
 
-  let stopped = false;
-  let fallbackStarted = false;
-  let unsubscribe = () => {};
-
-  const fallbackToSingleRead = async listenerError => {
-    if (stopped || fallbackStarted) return;
-    fallbackStarted = true;
-    unsubscribe();
-    try {
-      const profile = await loadCloudProfileWithGetDocs(user);
-      if (!stopped) onProfile(profile);
-    } catch (error) {
-      if (!stopped) onError(error || listenerError);
-    }
-  };
-
-  unsubscribe = onSnapshot(
-    doc(firestore, 'perfis', user.uid),
-    snapshot => onProfile(profileFromData(user, snapshot.exists() ? snapshot.data() : null)),
-    fallbackToSingleRead,
-  );
-
-  return () => {
-    stopped = true;
-    unsubscribe();
-  };
+  try {
+    return onSnapshot(
+      doc(firestore, 'perfis', user.uid),
+      snapshot => {
+        onState(
+          profileStateFromDocument(
+            user,
+            snapshot.exists(),
+            snapshot.exists() ? snapshot.data() : null,
+            projectId(),
+          ),
+        );
+      },
+      error => onState(profileErrorState(user, error, projectId())),
+    );
+  } catch (error) {
+    onState(profileErrorState(user, error, projectId()));
+    return () => {};
+  }
 }
 
 export function isCloudAdmin(profile) {

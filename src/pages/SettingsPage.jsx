@@ -32,6 +32,7 @@ export default function SettingsPage({
   appInstalled,
   canManageUsers = false,
   userCreationPanel = null,
+  cloudMode = false,
 }) {
   const [sector, setSector] = useState('');
   const [resetAllOpen, setResetAllOpen] = useState(false);
@@ -66,6 +67,11 @@ export default function SettingsPage({
   );
 
   useEffect(() => {
+    if (cloudMode) {
+      setStorageApiUnavailable(false);
+      setStorageMessage('');
+      return undefined;
+    }
     let active = true;
     requestApiJson('/api/v1/storage', { cache: 'no-store' })
       .then(result => {
@@ -83,9 +89,10 @@ export default function SettingsPage({
     return () => {
       active = false;
     };
-  }, []);
+  }, [cloudMode]);
 
   const browseStorage = async path => {
+    if (cloudMode) return;
     setStorageMessage('');
     try {
       const query = path ? `?path=${encodeURIComponent(path)}` : '';
@@ -100,6 +107,7 @@ export default function SettingsPage({
   };
 
   const applyStoragePath = async () => {
+    if (cloudMode) return;
     setSavingStorage(true);
     setStorageMessage('');
     try {
@@ -268,81 +276,90 @@ export default function SettingsPage({
             <p>Destino central de dados, backups e documentos no computador servidor</p>
           </div>
         </header>
-        <div className="storage-status">
-          <b className={storage.available ? 'available' : ''}>
-            {storageApiUnavailable
-              ? 'Pasta indisponível (servidor sem resposta)'
-              : storage.available
-                ? 'Pasta ativa'
-                : 'Pasta externa ainda não configurada'}
-          </b>
-          {storage.nexusPath && <span>Arquivos do Nexus TI: {storage.nexusPath}</span>}
-        </div>
-        <div className="storage-path-controls">
-          <input
-            value={storagePath}
-            onChange={event => setStoragePath(event.target.value)}
-            placeholder="Ex.: D:\Inventário ou C:\Users\Public\Documentos"
-          />
-          <button type="button" onClick={() => browseStorage(storagePath)}>
-            <FolderOpen /> Navegar
-          </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={savingStorage}
-            onClick={saveStoragePath}
-          >
-            <Save /> {savingStorage ? 'Copiando...' : 'Usar esta pasta'}
-          </button>
-        </div>
-        {browser && (
-          <div className="server-folder-browser">
-            <div className="server-folder-toolbar">
-              <b>{browser.current || 'Unidades do servidor'}</b>
-              {browser.parent && (
-                <button type="button" onClick={() => browseStorage(browser.parent)}>
-                  Subir uma pasta
-                </button>
-              )}
+        {cloudMode ? (
+          <p className="storage-cloud-notice" role="status">
+            Disponível somente na instalação local. No modo cloud, os dados ficam no navegador e no
+            Firestore.
+          </p>
+        ) : (
+          <>
+            <div className="storage-status">
+              <b className={storage.available ? 'available' : ''}>
+                {storageApiUnavailable
+                  ? 'Pasta indisponível (servidor sem resposta)'
+                  : storage.available
+                    ? 'Pasta ativa'
+                    : 'Pasta externa ainda não configurada'}
+              </b>
+              {storage.nexusPath && <span>Arquivos do Nexus TI: {storage.nexusPath}</span>}
             </div>
-            <div className="server-folder-list">
-              {(browser.current
-                ? browser.directories
-                : browser.roots.map(path => ({ name: path, path }))
-              ).map(directory => (
-                <button
-                  type="button"
-                  key={directory.path}
-                  onClick={() => browseStorage(directory.path)}
-                >
-                  <FolderOpen />
-                  {directory.name}
-                </button>
-              ))}
-              {browser.current && browser.directories.length === 0 && (
-                <span>Nenhuma subpasta. Você pode usar a pasta atual.</span>
-              )}
-            </div>
-            {browser.current && (
+            <div className="storage-path-controls">
+              <input
+                value={storagePath}
+                onChange={event => setStoragePath(event.target.value)}
+                placeholder="Ex.: D:\Inventário ou C:\Users\Public\Documentos"
+              />
+              <button type="button" onClick={() => browseStorage(storagePath)}>
+                <FolderOpen /> Navegar
+              </button>
               <button
                 type="button"
-                className="storage-use-current"
-                onClick={() => {
-                  setStoragePath(browser.current);
-                  setBrowser(null);
-                }}
+                className="primary"
+                disabled={savingStorage}
+                onClick={saveStoragePath}
               >
-                Usar pasta atual
+                <Save /> {savingStorage ? 'Copiando...' : 'Usar esta pasta'}
               </button>
+            </div>
+            {browser && (
+              <div className="server-folder-browser">
+                <div className="server-folder-toolbar">
+                  <b>{browser.current || 'Unidades do servidor'}</b>
+                  {browser.parent && (
+                    <button type="button" onClick={() => browseStorage(browser.parent)}>
+                      Subir uma pasta
+                    </button>
+                  )}
+                </div>
+                <div className="server-folder-list">
+                  {(browser.current
+                    ? browser.directories
+                    : browser.roots.map(path => ({ name: path, path }))
+                  ).map(directory => (
+                    <button
+                      type="button"
+                      key={directory.path}
+                      onClick={() => browseStorage(directory.path)}
+                    >
+                      <FolderOpen />
+                      {directory.name}
+                    </button>
+                  ))}
+                  {browser.current && browser.directories.length === 0 && (
+                    <span>Nenhuma subpasta. Você pode usar a pasta atual.</span>
+                  )}
+                </div>
+                {browser.current && (
+                  <button
+                    type="button"
+                    className="storage-use-current"
+                    onClick={() => {
+                      setStoragePath(browser.current);
+                      setBrowser(null);
+                    }}
+                  >
+                    Usar pasta atual
+                  </button>
+                )}
+              </div>
             )}
-          </div>
+            {storageMessage && <p className="storage-message">{storageMessage}</p>}
+            <small>
+              Ao trocar o destino, o sistema pede confirmação, copia o conteúdo existente e passa a
+              gravar os próximos registros e PDFs na subpasta “Nexus TI”.
+            </small>
+          </>
         )}
-        {storageMessage && <p className="storage-message">{storageMessage}</p>}
-        <small>
-          Ao trocar o destino, o sistema pede confirmação, copia o conteúdo existente e passa a
-          gravar os próximos registros e PDFs na subpasta “Nexus TI”.
-        </small>
       </section>
 
       <section className="settings-card">

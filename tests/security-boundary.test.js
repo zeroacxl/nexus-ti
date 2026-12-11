@@ -8,28 +8,21 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = filename => readFileSync(path.join(root, filename), 'utf8');
 
-function assertDenyAllRules(filename) {
-  const rules = read(filename);
+test('as regras configuradas restringem acesso a perfis ativos e fecham coleções não previstas', () => {
+  const rules = read('firestore.rules');
+  const candidate = read('firestore.regras-em-teste.rules');
+  const config = JSON.parse(read('firebase.json'));
+  assert.equal(config.firestore.rules, 'firestore.rules');
+  assert.equal(rules.replace(/^\/\/[^\n]*\n/, ''), candidate.replace(/^(?:\/\/[^\n]*\n)+/, ''));
+  assert.match(rules, /function activeUser\(\)/);
+  assert.match(rules, /function admin\(\)/);
+  assert.match(rules, /profile\(\)\.ativo == true/);
+  assert.match(rules, /profile\(\)\.perfil in \['admin', 'usuario'\]/);
+  assert.match(rules, /allow get: if signedIn\(\) && \(request\.auth\.uid == uid \|\| admin\(\)\)/);
+  assert.match(rules, /request\.resource\.data\.origem != 'importacao' \|\| admin\(\)/);
   assert.match(rules, /match \/\{document=\*\*\}/);
   assert.match(rules, /allow read, write: if false;/);
   assert.doesNotMatch(rules, /allow\s+(?:read|write|create|update|delete)[^;]*if\s+true\s*;/);
-}
-
-test('as regras realmente configuradas para produção continuam negando tudo', () => {
-  assertDenyAllRules('firestore.rules');
-  const config = JSON.parse(read('firebase.json'));
-  assert.equal(config.firestore.rules, 'firestore.rules');
-});
-
-test('as regras candidatas exigem perfil ativo e fecham coleções não previstas', () => {
-  const candidate = read('firestore.regras-em-teste.rules');
-  assert.match(candidate, /function activeUser\(\)/);
-  assert.match(candidate, /function admin\(\)/);
-  assert.match(candidate, /profile\(\)\.ativo == true/);
-  assert.match(candidate, /request\.auth\.uid != uid/);
-  assert.match(candidate, /request\.resource\.data\.origem != 'importacao' \|\| admin\(\)/);
-  assert.match(candidate, /match \/\{document=\*\*\}/);
-  assert.match(candidate, /allow read, write: if false;/);
   assert.match(read('tests/firestore-rules.test.js'), /initializeTestEnvironment/);
 });
 
@@ -56,13 +49,19 @@ test('a tela usa Firebase Auth para entrar e recuperar senha, sem cadastro clien
   assert.match(read('index.html'), /Nexus TI — Entrar/);
 });
 
-test('login abre o painel sem aguardar perfil e oferece importação administrativa dentro do painel', () => {
+test('Auth state dirige consulta do perfil e bloqueia recursos até autorização explícita', () => {
   const login = read('src/components/CloudLoginPreview.jsx');
   const app = read('src/App.jsx');
   const storage = read('src/lib/storage.js');
-  assert.match(login, /setUser\(credential\.user\)/);
+  const access = read('src/lib/cloudAccess.js');
+  assert.match(login, /onAuthStateChanged\(auth, authenticatedUser/);
+  assert.match(login, /profileSession\.setUser\(authenticatedUser\)/);
+  assert.match(login, /createCloudProfileSession/);
   assert.match(login, /if \(user\) \{\s*return \(\s*<App/);
-  assert.doesNotMatch(login, /Autenticação confirmada|profileState/);
+  assert.match(login, /canImportBackup=\{isAdmin\}/);
+  assert.match(login, /canManageUsers=\{isAdmin\}/);
+  assert.match(access, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
+  assert.doesNotMatch(access, /getDocs|collection\(|documentId\(/);
   assert.match(app, /cloudUser && canImportBackup && backupImportPanel/);
   assert.match(app, /cloudBackupOpen && canImportBackup && backupImportPanel/);
   assert.match(app, /onCloudLogout/);
@@ -110,7 +109,7 @@ test('migração exige admin, upload de backup e confirmação explícita', () =
   const login = read('src/components/CloudLoginPreview.jsx');
   const panel = read('src/components/CloudMigrationPanel.jsx');
   const migration = read('src/lib/firestoreMigration.js');
-  assert.match(login, /setIsAdmin\(isCloudAdmin\(profile\)\)/);
+  assert.match(login, /const isAdmin = isCloudAdmin\(profileState\.profile\)/);
   assert.match(panel, /window\.confirm/);
   assert.match(panel, /disabled={!canImport/);
   assert.match(panel, /file\.text\(\)/);
@@ -151,14 +150,13 @@ test('criação de usuários é exclusiva do admin e preserva a sessão usando u
   );
   assert.match(service, /loadCloudProfile\(requester\)/);
   assert.match(service, /deleteApp\(secondaryApp\)/);
-  assert.match(profileAccess, /getDocs\(profileQuery\(user\.uid\)\)/);
-  assert.match(profileAccess, /collection\(firestore, 'perfis'\)/);
-  assert.match(profileAccess, /where\(documentId\(\), '==', uid\)/);
-  assert.match(profileAccess, /data\.ativo !== true/);
-  assert.match(profileAccess, /profile\?\.perfil === 'admin'/);
-  assert.match(login, /setIsAdmin\(isCloudAdmin\(profile\)\)/);
-  assert.match(login, /setAdminProfileError/);
-  assert.match(app, /cloudUser && adminProfileError/);
+  assert.match(profileAccess, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
+  assert.doesNotMatch(profileAccess, /getDocs|collection\(|documentId\(/);
+  assert.match(profileAccess, /isCloudAdmin\(profile\)/);
+  assert.match(profileAccess, /profile\?\.ativo === true/);
+  assert.match(login, /const isAdmin = isCloudAdmin\(profileState\.profile\)/);
+  assert.match(login, /createCloudProfileSession/);
+  assert.match(app, /cloudUser && cloudProfileStatus !== 'active-admin'/);
   assert.doesNotMatch(styles, /\.cloud-admin-action span\s*\{/);
 });
 
