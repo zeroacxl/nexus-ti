@@ -5,7 +5,7 @@ import {
   prepareCloudBackup,
   previewCloudBackup,
 } from '../lib/firestoreBackup.js';
-import { MAX_FIRESTORE_DATABASE_BYTES } from '../lib/firestoreBackupPlan.js';
+import { MAX_BACKUP_FILE_BYTES } from '../lib/firestoreBackupPlan.js';
 
 const COUNT_LABELS = [
   ['meses', 'Meses com contagem'],
@@ -51,8 +51,8 @@ export default function CloudMigrationPanel({ user, canImport, onImported }) {
     setStatus('');
     setProgress(null);
     if (!file) return;
-    if (file.size > MAX_FIRESTORE_DATABASE_BYTES) {
-      setError('O backup excede o limite seguro de 750 KiB para este documento Firestore.');
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      setError('O arquivo de backup excede o limite de 50 MiB permitido pelo importador.');
       event.target.value = '';
       return;
     }

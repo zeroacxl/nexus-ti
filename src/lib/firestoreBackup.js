@@ -3,47 +3,34 @@ import {
   doc,
   getDoc,
   getDocs,
-  runTransaction,
   serverTimestamp,
   setDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { isCloudAdmin, loadCloudProfile } from './cloudAccess.js';
+import { bancoVazio } from './core.js';
+import { loadCloudProfile } from './cloudAccess.js';
 import { firestore, getFirebaseAuth } from './firebaseClient.js';
 import { sanitizeDatabase } from './databaseSanitizer.js';
 import {
   assertCloudAdminSession,
   buildCompatibilityDocuments,
+  buildFirestoreDocuments,
+  CLOUD_COLLECTIONS,
   executeBatchedUpserts,
-  MAX_FIRESTORE_DATABASE_BYTES,
   mergeCloudBackup,
   prepareCloudBackup,
   previewCloudBackup,
+  restoreCloudDatabase,
   summarizeCloudDatabase,
 } from './firestoreBackupPlan.js';
 
-const APP_DATA_COLLECTION = 'nexusData';
-const APP_DATA_DOCUMENT = 'current';
-const WRITE_BATCH_SIZE = 400;
+const LEGACY_DATA_COLLECTION = 'nexusData';
+const LEGACY_DATA_DOCUMENT = 'current';
+const WRITE_BATCH_SIZE = 350;
+const normalizedCollections = Object.values(CLOUD_COLLECTIONS);
 
-function rootReference() {
-  return doc(firestore, APP_DATA_COLLECTION, APP_DATA_DOCUMENT);
-}
-
-function jsonSafeDatabase(database) {
-  let serialized;
-  try {
-    serialized = JSON.stringify(database);
-  } catch {
-    throw new Error('O banco contém um valor incompatível com o armazenamento Firestore.');
-  }
-  if (!serialized || new TextEncoder().encode(serialized).length > MAX_FIRESTORE_DATABASE_BYTES) {
-    throw Object.assign(
-      new Error('O banco excede o limite seguro de tamanho para um documento Firestore.'),
-      { code: 'backup/size-limit' },
-    );
-  }
-  return JSON.parse(serialized);
+function legacyRootReference() {
+  return doc(firestore, LEGACY_DATA_COLLECTION, LEGACY_DATA_DOCUMENT);
 }
 
 async function assertAdministrator(user) {
@@ -94,37 +81,52 @@ function legacyDatabaseFromCollections(machineSnapshot, modelSnapshot) {
   return database;
 }
 
-/** Reads the canonical cloud database and imports legacy machine/model documents as fallback. */
-export async function loadCloudDatabase(user) {
-  await assertAdministrator(user);
-  const reference = rootReference();
-  const [rootSnapshot, machineSnapshot, modelSnapshot] = await Promise.all([
-    getDoc(reference),
+async function readDatabaseDocuments() {
+  const [root, machineSnapshot, modelSnapshot, ...collectionSnapshots] = await Promise.all([
+    getDoc(legacyRootReference()),
     getDocs(collection(firestore, 'maquinas')),
     getDocs(collection(firestore, 'modelos')),
+    ...normalizedCollections.map(name => getDocs(collection(firestore, name))),
   ]);
-  const legacyDatabase = legacyDatabaseFromCollections(machineSnapshot, modelSnapshot);
-
-  if (!rootSnapshot.exists()) return sanitizeDatabase(legacyDatabase);
-  const storedDatabase = rootSnapshot.data()?.database;
-  if (!storedDatabase || typeof storedDatabase !== 'object') {
-    throw new Error('O documento de dados cloud está inválido. Contate o administrador.');
-  }
-  return sanitizeDatabase(mergeCloudBackup(storedDatabase, legacyDatabase));
+  const cloudCollections = Object.fromEntries(
+    normalizedCollections.map((name, index) => [
+      name,
+      collectionSnapshots[index].docs.map(snapshot => ({ id: snapshot.id, ...snapshot.data() })),
+    ]),
+  );
+  return {
+    root,
+    machineSnapshot,
+    modelSnapshot,
+    cloudCollections,
+    hasNormalizedData: collectionSnapshots.some(snapshot => !snapshot.empty),
+  };
 }
 
-export async function saveCloudDatabase(database, user) {
+/** Reads normalized cloud collections and migrates older root/legacy documents into the app schema. */
+export async function loadCloudDatabase(user) {
   await assertAdministrator(user);
-  const safeDatabase = jsonSafeDatabase(database);
-  await setDoc(rootReference(), {
-    versao: 1,
-    database: safeDatabase,
-    updatedBy: user.uid,
-    updatedAt: serverTimestamp(),
-  });
+  const snapshots = await readDatabaseDocuments();
+  const legacyDatabase = legacyDatabaseFromCollections(
+    snapshots.machineSnapshot,
+    snapshots.modelSnapshot,
+  );
+  const normalizedDatabase = restoreCloudDatabase(snapshots.cloudCollections, bancoVazio());
+  const oldRootDatabase = snapshots.root.exists() ? snapshots.root.data()?.database : null;
+
+  let database = snapshots.hasNormalizedData
+    ? normalizedDatabase
+    : oldRootDatabase && typeof oldRootDatabase === 'object'
+      ? oldRootDatabase
+      : legacyDatabase;
+  if (snapshots.hasNormalizedData && oldRootDatabase && typeof oldRootDatabase === 'object') {
+    database = mergeCloudBackup(database, oldRootDatabase);
+  }
+  database = mergeCloudBackup(database, legacyDatabase);
+  return sanitizeDatabase(database);
 }
 
-async function writeCompatibilityDocuments(database, user, onProgress) {
+async function writeCompatibilityDocuments(database, user) {
   const documents = buildCompatibilityDocuments(database, user.uid);
   const [machines, models] = await Promise.all([
     getDocs(collection(firestore, 'maquinas')),
@@ -134,37 +136,104 @@ async function writeCompatibilityDocuments(database, user, onProgress) {
     maquinas: new Map(machines.docs.map(snapshot => [snapshot.id, snapshot.data()])),
     modelos: new Map(models.docs.map(snapshot => [snapshot.id, snapshot.data()])),
   };
+  return documents.map(item => ({
+    ...item,
+    previous: existingDocuments[item.collection].get(item.id),
+  }));
+}
+
+async function deleteRemovedCloudDocuments(database) {
+  const canonicalWrites = buildFirestoreDocuments(database);
+  const managedCollections = [
+    CLOUD_COLLECTIONS.patterns,
+    CLOUD_COLLECTIONS.counts,
+    CLOUD_COLLECTIONS.countItems,
+    CLOUD_COLLECTIONS.assets,
+    CLOUD_COLLECTIONS.terms,
+    CLOUD_COLLECTIONS.maintenance,
+    CLOUD_COLLECTIONS.audit,
+  ];
+  const desiredByCollection = new Map(
+    managedCollections.map(name => [
+      name,
+      new Set(canonicalWrites.filter(item => item.collection === name).map(item => item.id)),
+    ]),
+  );
+  const existingByCollection = await Promise.all(
+    managedCollections.map(name => getDocs(collection(firestore, name))),
+  );
+  const staleReferences = existingByCollection.flatMap((snapshot, index) => {
+    const collectionName = managedCollections[index];
+    return snapshot.docs
+      .filter(item => !desiredByCollection.get(collectionName).has(item.id))
+      .map(item => item.ref);
+  });
+  for (let offset = 0; offset < staleReferences.length; offset += WRITE_BATCH_SIZE) {
+    const batch = writeBatch(firestore);
+    staleReferences
+      .slice(offset, offset + WRITE_BATCH_SIZE)
+      .forEach(reference => batch.delete(reference));
+    await batch.commit();
+  }
+}
+
+async function writeDatabaseCollections(
+  database,
+  user,
+  onProgress = () => {},
+  { deleteMissing = false } = {},
+) {
+  const canonicalWrites = buildFirestoreDocuments(database);
+  const compatibilityWrites = await writeCompatibilityDocuments(database, user);
+  const writes = [...canonicalWrites, ...compatibilityWrites];
 
   await executeBatchedUpserts(
-    documents,
+    writes,
     async chunk => {
       const batch = writeBatch(firestore);
       for (const item of chunk) {
-        const previous = existingDocuments[item.collection].get(item.id);
-        const data = {
-          ...item.data,
-          atualizadoEm: serverTimestamp(),
-        };
-        if (previous) {
-          delete data.criadoPor;
-          delete data.criadoEm;
-          if (item.collection === 'maquinas' && previous.origem) {
-            data.origem = previous.origem;
+        let data = item.data;
+        if (item.collection === 'maquinas' || item.collection === 'modelos') {
+          data = { ...data, atualizadoEm: serverTimestamp() };
+          if (item.previous) {
+            delete data.criadoPor;
+            delete data.criadoEm;
+            if (item.collection === 'maquinas' && item.previous.origem) {
+              data.origem = item.previous.origem;
+            }
+          } else {
+            data.criadoEm = serverTimestamp();
           }
         } else {
-          data.criadoEm = serverTimestamp();
+          data = {
+            ...data,
+            updatedBy: user.uid,
+            updatedAt: serverTimestamp(),
+          };
         }
         batch.set(doc(firestore, item.collection, item.id), data, { merge: true });
       }
       await batch.commit();
     },
     WRITE_BATCH_SIZE,
-    onProgress,
+    progress => onProgress({ ...progress, phase: 'writing' }),
   );
-  return { compatibilityDocuments: documents.length };
+  if (deleteMissing) await deleteRemovedCloudDocuments(database);
+
+  // A small marker is written last. On a partial failure, retrying safely upserts every document.
+  await setDoc(legacyRootReference(), {
+    versao: 2,
+    schema: 'nexus-normalized-v1',
+    updatedBy: user.uid,
+    updatedAt: serverTimestamp(),
+  });
+  return {
+    canonicalDocuments: canonicalWrites.length,
+    compatibilityDocuments: compatibilityWrites.length,
+  };
 }
 
-/** Imports a complete backup into the canonical app document, then mirrors legacy collections. */
+/** Imports every entity into its own Firestore collection using admin Client SDK batches. */
 export async function importCloudBackup(preparedBackup, user, onProgress = () => {}) {
   await assertAdministrator(user);
   if (!preparedBackup?.database || preparedBackup.versao !== 1) {
@@ -172,71 +241,50 @@ export async function importCloudBackup(preparedBackup, user, onProgress = () =>
   }
 
   const existingDatabase = await loadCloudDatabase(user);
-  let mergedDatabase;
+  const mergedDatabase = mergeCloudBackup(existingDatabase, preparedBackup.database);
+  let writeResult;
   try {
-    await runTransaction(firestore, async transaction => {
-      const snapshot = await transaction.get(rootReference());
-      const latest = snapshot.exists() ? snapshot.data()?.database : null;
-      const latestWithLegacy = latest
-        ? mergeCloudBackup(latest, existingDatabase)
-        : existingDatabase;
-      mergedDatabase = mergeCloudBackup(latestWithLegacy, preparedBackup.database);
-      const safeDatabase = jsonSafeDatabase(mergedDatabase);
-      transaction.set(rootReference(), {
-        versao: 1,
-        database: safeDatabase,
-        updatedBy: user.uid,
-        updatedAt: serverTimestamp(),
-      });
-    });
-  } catch (cause) {
-    if (['backup/invalid', 'backup/size-limit'].includes(cause?.code)) throw cause;
-    throw Object.assign(
-      new Error(
-        'Não foi possível gravar o backup no Firestore. Confira as regras e tente novamente.',
-      ),
-      { code: 'backup/write-failed', cause },
-    );
-  }
-
-  let compatibilityResult;
-  try {
-    compatibilityResult = await writeCompatibilityDocuments(mergedDatabase, user, progress =>
-      onProgress({ ...progress, phase: 'compatibility' }),
+    writeResult = await writeDatabaseCollections(mergedDatabase, user, progress =>
+      onProgress({ ...progress, phase: 'writing' }),
     );
   } catch (cause) {
-    if (cause?.code === 'backup/partial') throw cause;
+    if (cause?.code === 'backup/partial' || cause?.code === 'backup/invalid') throw cause;
     throw Object.assign(
       new Error(
-        'O banco principal foi gravado, mas a atualização de compatibilidade ficou incompleta. Repita o mesmo backup; a operação é idempotente.',
+        'A importação foi aplicada parcialmente ou foi bloqueada pelas regras. Repita o mesmo backup após corrigir a permissão; não há remoção de dados nesta operação.',
       ),
       { code: 'backup/partial', cause },
     );
   }
 
   try {
-    const verifiedSnapshot = await getDoc(rootReference());
-    if (!verifiedSnapshot.exists()) throw new Error('Documento de verificação ausente.');
-    const verifiedDatabase = verifiedSnapshot.data()?.database;
+    const verifiedDatabase = await loadCloudDatabase(user);
     const counts = summarizeCloudDatabase(verifiedDatabase);
     const expected = summarizeCloudDatabase(mergedDatabase);
     if (JSON.stringify(counts) !== JSON.stringify(expected)) {
       throw new Error('As contagens lidas não correspondem às gravadas.');
     }
-    onProgress({ phase: 'verified', processed: compatibilityResult.compatibilityDocuments });
+    onProgress({ phase: 'verified', processed: writeResult.canonicalDocuments });
     return {
-      database: sanitizeDatabase(verifiedDatabase),
+      database: verifiedDatabase,
       counts,
-      compatibilityDocuments: compatibilityResult.compatibilityDocuments,
+      ...writeResult,
     };
   } catch (cause) {
     throw Object.assign(
       new Error(
-        'Os dados foram gravados, mas a verificação de leitura não terminou. Repita o mesmo backup para verificar novamente.',
+        'Os dados foram gravados, mas a releitura de verificação não terminou. Repita o mesmo backup para verificar novamente.',
       ),
       { code: 'backup/partial', cause },
     );
   }
+}
+
+/** Persists the same cloud schema used by import, so app changes survive reloads. */
+export async function saveCloudDatabase(database, user) {
+  await assertAdministrator(user);
+  const safeDatabase = sanitizeDatabase(database);
+  await writeDatabaseCollections(safeDatabase, user, () => {}, { deleteMissing: true });
 }
 
 export { prepareCloudBackup, previewCloudBackup } from './firestoreBackupPlan.js';
