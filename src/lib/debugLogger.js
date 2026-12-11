@@ -1,3 +1,5 @@
+import { APP_VERSION } from './appVersion.js';
+
 const STORAGE_KEY = 'nexusTI_debug_v1';
 const MAX_ENTRIES = 300;
 const listeners = new Set();
@@ -131,7 +133,7 @@ export function installGlobalDebug() {
     entries: getDebugEntries,
     clear: clearDebugEntries,
     log: debugLog,
-    version: '3.31.0',
+    version: APP_VERSION,
   };
 
   debugLog('info', 'bootstrap', 'Console de diagnóstico iniciado', {

@@ -8,7 +8,12 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from '../lib/firebaseClient.js';
-import { isCloudAdmin, subscribeCloudProfile } from '../lib/cloudAccess.js';
+import { isCloudAdmin, readCloudProfileState, subscribeCloudProfile } from '../lib/cloudAccess.js';
+import {
+  createCloudProfileSession,
+  describeProfileState,
+  unauthenticatedProfileState,
+} from '../lib/cloudProfileState.js';
 import {
   loginErrorMessage,
   recoveryErrorMessage,
@@ -22,9 +27,19 @@ const CloudUserCreationPanel = lazy(() => import('./CloudUserCreationPanel.jsx')
 
 export default function CloudLoginPreview() {
   const [user, setUser] = useState(undefined);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [adminProfileError, setAdminProfileError] = useState('');
-  const profileCheckId = useRef(0);
+  const [profileState, setProfileState] = useState({
+    status: 'loading',
+    uid: '',
+    email: '',
+    path: 'perfis/(aguardando autenticação)',
+    projectId: '',
+    profile: null,
+    code: '',
+    message: '',
+  });
+  const profileSessionRef = useRef(null);
+  const isAdmin = isCloudAdmin(profileState.profile);
+  const adminProfileError = describeProfileState(profileState);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -34,48 +49,30 @@ export default function CloudLoginPreview() {
     const auth = getFirebaseAuth();
     if (!firebaseConfigured || !auth) {
       setUser(null);
-      setIsAdmin(false);
+      setProfileState(unauthenticatedProfileState());
       return undefined;
     }
 
     let current = true;
-    let stopProfileSubscription = () => {};
+    const profileSession = createCloudProfileSession({
+      getCurrentUser: () => auth.currentUser,
+      readProfile: readCloudProfileState,
+      subscribeProfile: subscribeCloudProfile,
+      onState: setProfileState,
+      projectId: auth.app.options.projectId || '',
+    });
+    profileSessionRef.current = profileSession;
+
     const unsubscribe = onAuthStateChanged(auth, authenticatedUser => {
       if (!current) return;
-      stopProfileSubscription();
-      const checkId = ++profileCheckId.current;
       setUser(authenticatedUser);
-      setIsAdmin(false);
-      setAdminProfileError('');
-      if (!authenticatedUser) return;
-
-      // Firestore Listen keeps role changes current; if blocked, subscribeCloudProfile retries with getDocs.
-      stopProfileSubscription = subscribeCloudProfile(
-        authenticatedUser,
-        profile => {
-          if (!current || profileCheckId.current !== checkId) return;
-          setIsAdmin(isCloudAdmin(profile));
-          setAdminProfileError(
-            profile
-              ? ''
-              : 'Esta conta não possui um perfil ativo autorizado em perfis/{uid}. Confira se o documento existe e contém perfil admin/usuario e ativo true.',
-          );
-        },
-        error => {
-          if (!current || profileCheckId.current !== checkId) return;
-          setIsAdmin(false);
-          setAdminProfileError(
-            error?.code === 'permission-denied'
-              ? 'Não foi possível ler seu perfil no Firestore. As regras precisam permitir a leitura de perfis/{uid}; os controles administrativos permanecerão ocultos até a validação.'
-              : 'Não foi possível verificar seu perfil de administrador no Firestore. Verifique a conexão e tente novamente.',
-          );
-        },
-      );
+      profileSession.setUser(authenticatedUser);
     });
 
     return () => {
       current = false;
-      stopProfileSubscription();
+      profileSession.dispose();
+      profileSessionRef.current = null;
       unsubscribe();
     };
   }, []);
@@ -92,9 +89,8 @@ export default function CloudLoginPreview() {
     setMessage('');
     setBusy(true);
     try {
-      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
       setPassword('');
-      setUser(credential.user);
     } catch (error) {
       setMessage(loginErrorMessage(error));
     } finally {
@@ -133,7 +129,7 @@ export default function CloudLoginPreview() {
     try {
       await signOut(auth);
       setUser(null);
-      setIsAdmin(false);
+      profileSessionRef.current?.setUser(null);
     } catch {
       setMessage('Não foi possível encerrar a sessão agora. Tente novamente.');
     } finally {
@@ -145,7 +141,8 @@ export default function CloudLoginPreview() {
     return (
       <App
         cloudUser={user}
-        adminProfileError={adminProfileError}
+        cloudProfileStatus={profileState.status}
+        cloudProfileDiagnostic={adminProfileError}
         onCloudLogout={logout}
         canImportBackup={isAdmin}
         canManageUsers={isAdmin}

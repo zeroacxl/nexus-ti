@@ -52,7 +52,7 @@ test('Ajustes e Saúde usam o leitor seguro de resposta JSON', () => {
   assert.match(health, /requestApiJson\('\/api\/v1\/access-clients'/);
 });
 
-test('produção evita /api/v1/db e o listener Firestore cai para getDocs', () => {
+test('produção evita /api/v1/db e o listener consulta somente o documento exato do perfil', () => {
   const storage = readFileSync(new URL('../src/lib/storage.js', import.meta.url), 'utf8');
   const recovery = readFileSync(
     new URL('../src/components/ErrorBoundary.jsx', import.meta.url),
@@ -64,9 +64,8 @@ test('produção evita /api/v1/db e o listener Firestore cai para getDocs', () =
   assert.match(storage, /if \(import\.meta\.env\.PROD\) return null/);
   assert.match(recovery, /if \(!import\.meta\.env\.PROD\)/);
   assert.match(access, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
-  assert.match(access, /onSnapshot\([\s\S]*fallbackToSingleRead/);
-  assert.match(access, /await getDocs\(profileQuery\(user\.uid\)\)/);
-  assert.match(access, /const fallbackToSingleRead = async listenerError/);
+  assert.match(access, /onSnapshot\([\s\S]*doc\(firestore, 'perfis', user\.uid\)/);
+  assert.doesNotMatch(access, /getDocs|collection\(|documentId\(/);
   assert.match(app, /setForm\(\{ \.\.\.emptyForm, local: location \}\)/);
 });
 
