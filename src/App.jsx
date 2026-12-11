@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState, useEffect } from 'react';
+import { cloneElement, lazy, Suspense, useMemo, useRef, useState, useEffect } from 'react';
 import {
   Menu,
   Bell,
@@ -55,6 +55,7 @@ const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const DebugPage = lazy(() => import('./pages/DebugPage'));
 const TransferPage = lazy(() => import('./pages/TransferPage'));
 import { loadDB, loadLocalDB, loadServerDB, saveDB, saveDBToServer } from './lib/storage';
+import { loadCloudDatabase, saveCloudDatabase } from './lib/firestoreBackup.js';
 import { requestApiJson } from './lib/apiClient.js';
 import {
   deleteMachineFromFirestore,
@@ -141,14 +142,13 @@ export default function App({
   canManageUsers = false,
   userCreationPanel = null,
 } = {}) {
-  const [db, setDb] = useState(loadDB);
+  const [db, setDb] = useState(() => (cloudUser ? bancoVazio() : loadDB()));
   const [page, setPage] = useState('contagem');
   const [networkUrl, setNetworkUrl] = useState('');
   const [userSession, setUserSession] = useState(null);
   const [realtimeAlert, setRealtimeAlert] = useState(null);
   const [notifications, setNotifications] = useState(loadNotificationHistory);
   const [notificationOpen, setNotificationOpen] = useState(false);
-  const [cloudBackupOpen, setCloudBackupOpen] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [appInstalled, setAppInstalled] = useState(
@@ -230,7 +230,48 @@ export default function App({
   }, []);
 
   useEffect(() => {
+    let active = true;
+    serverReady.current = false;
+
+    if (cloudUser) {
+      setNetworkUrl(window.location.origin);
+      setUserSession({
+        mode: 'cloud',
+        displayName: cloudUser.email || 'Conta Firebase',
+        provider: 'Firebase',
+      });
+      loadCloudDatabase(cloudUser)
+        .then(synchronizedDatabase => {
+          if (!active) return;
+          const automaticValidation = aplicarValidacaoAutomaticaMensal(
+            synchronizedDatabase,
+            new Date(),
+          );
+          setDb(automaticValidation.database);
+          setMonth(current => automaticValidation.database.config.ultimoMes || current);
+          setLocation(automaticValidation.database.config.localAtual || '');
+          if (automaticValidation.validatedMonths.length) {
+            setToast(
+              `${automaticValidation.validatedMonths.length} contagem(ns) mensal(is) validada(s) automaticamente.`,
+            );
+          }
+          serverReady.current = true;
+        })
+        .catch(() => {
+          if (active) {
+            setToast(
+              'Não foi possível carregar os dados do Firestore. Verifique sua permissão e conexão.',
+            );
+          }
+        });
+      return () => {
+        active = false;
+        serverReady.current = false;
+      };
+    }
+
     Promise.all([loadLocalDB(), loadServerDB()]).then(([local, remote]) => {
+      if (!active) return;
       const synchronizedDatabase = remote || local;
       if (synchronizedDatabase) {
         const automaticValidation = aplicarValidacaoAutomaticaMensal(
@@ -238,7 +279,7 @@ export default function App({
           new Date(),
         );
         setDb(automaticValidation.database);
-        setMonth(automaticValidation.database.config.ultimoMes || month);
+        setMonth(current => automaticValidation.database.config.ultimoMes || current);
         if (automaticValidation.validatedMonths.length) {
           setToast(
             `${automaticValidation.validatedMonths.length} contagem(ns) mensal(is) validada(s) automaticamente.`,
@@ -265,7 +306,11 @@ export default function App({
           provider: 'Rede local',
         }),
       );
-  }, []);
+    return () => {
+      active = false;
+      serverReady.current = false;
+    };
+  }, [cloudUser?.uid]);
   useEffect(() => {
     const unlockAudio = () => {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -281,6 +326,7 @@ export default function App({
     };
   }, []);
   useEffect(() => {
+    if (cloudUser) return undefined;
     let stopped = false;
     let timer;
     const poll = async () => {
@@ -319,7 +365,7 @@ export default function App({
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', refreshOnVisibility);
     };
-  }, []);
+  }, [cloudUser?.uid]);
   useEffect(() => {
     if (!realtimeAlert) return;
     const timer = setTimeout(() => setRealtimeAlert(null), 7000);
@@ -329,8 +375,15 @@ export default function App({
     localStorage.setItem(NOTIFICATION_HISTORY_KEY, JSON.stringify(notifications.slice(0, 100)));
   }, [notifications]);
   useEffect(() => {
-    if (serverReady.current) saveDB(db);
-  }, [db]);
+    if (!serverReady.current) return;
+    if (cloudUser) {
+      saveCloudDatabase(db, cloudUser).catch(() => {
+        setToast('Não foi possível salvar os dados no Firestore. Tente novamente.');
+      });
+      return;
+    }
+    saveDB(db);
+  }, [db, cloudUser?.uid]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(''), 2800);
@@ -1035,6 +1088,18 @@ export default function App({
     debug: 'Console de diagnóstico',
     ajustes: 'Configurações',
   }[page];
+  const handleCloudDatabaseImported = database => {
+    serverReady.current = true;
+    setDb(database);
+    setMonth(database.config.ultimoMes || chaveMesDeData(new Date()));
+    setLocation(database.config.localAtual || '');
+  };
+  const cloudBackupPanelForSettings =
+    cloudUser && canImportBackup && backupImportPanel ? (
+      <Suspense fallback={<p role="status">Carregando importador de backup…</p>}>
+        {cloneElement(backupImportPanel, { onImported: handleCloudDatabaseImported })}
+      </Suspense>
+    ) : null;
   return (
     <div className="app-shell">
       <Sidebar page={page} setPage={setPage} open={sideOpen} setOpen={setSideOpen} />
@@ -1106,19 +1171,6 @@ export default function App({
                 <Smartphone />
               </button>
             )}
-            {cloudUser && canImportBackup && backupImportPanel && (
-              <button
-                className={`icon-btn ${cloudBackupOpen ? 'active' : ''}`}
-                title="Importar backup para o Firestore"
-                aria-label="Importar backup para o Firestore"
-                aria-expanded={cloudBackupOpen}
-                onClick={() => {
-                  setCloudBackupOpen(open => !open);
-                }}
-              >
-                <Upload />
-              </button>
-            )}
             {cloudUser && (
               <button
                 className="icon-btn"
@@ -1154,24 +1206,6 @@ export default function App({
           >
             {cloudProfileDiagnostic}
           </div>
-        )}
-
-        {cloudBackupOpen && canImportBackup && backupImportPanel && (
-          <section className="cloud-admin-drawer" aria-label="Importar backup para o Firestore">
-            <div className="cloud-admin-drawer-header">
-              <h2>Importar backup</h2>
-              <button
-                className="icon-btn"
-                type="button"
-                title="Fechar importação de backup"
-                aria-label="Fechar importação de backup"
-                onClick={() => setCloudBackupOpen(false)}
-              >
-                <X />
-              </button>
-            </div>
-            {backupImportPanel}
-          </section>
         )}
 
         {notificationOpen && (
@@ -1459,6 +1493,8 @@ export default function App({
               canManageUsers={Boolean(cloudUser && canManageUsers)}
               userCreationPanel={userCreationPanel}
               cloudMode={Boolean(cloudUser)}
+              canImportBackup={Boolean(cloudUser && canImportBackup)}
+              backupImportPanel={cloudBackupPanelForSettings}
             />
           )}
         </Suspense>

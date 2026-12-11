@@ -88,7 +88,12 @@ export function sanitizeDatabase(candidate) {
           'Notebook',
         ]),
       ],
-      statusLista: ['Manutenção', 'Locado', 'Disponível'],
+      statusLista: [
+        ...new Set([
+          ...base.config.statusLista,
+          ...stringList(sourceConfig.statusLista, base.config.statusLista),
+        ]),
+      ],
       diaAlerta: Math.min(31, Math.max(1, Number.parseInt(sourceConfig.diaAlerta, 10) || 25)),
     },
     padroes: (Array.isArray(source.padroes) ? source.padroes : [])

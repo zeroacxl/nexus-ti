@@ -1,23 +1,35 @@
 # Nexus TI
 
-Aplicativo de inventário em migração controlada. A tela de login pode ser hospedada como site estático no Render; o inventário e a importação real permanecem bloqueados até que as regras sejam aprovadas. O ambiente local e seus backups continuam sendo a fonte oficial.
+Aplicativo de inventário com modo local e uma interface cloud em Firebase. O backup local permanece sob controle do administrador; esta implementação não acessa nem importa o backup real automaticamente.
 
-## Barreiras de segurança atuais
+## Importação completa de backup para Firestore
 
-- `npm run build` gera somente a tela de acesso. O formulário usa Firebase Authentication para e-mail/senha e recuperação; após autenticar, o acesso ao inventário continua bloqueado até validar perfil e regras.
-- A configuração Firebase Web é lida de variáveis `VITE_FIREBASE_*` no momento do build. Preencha-as no ambiente do Render; `.env.example` lista os nomes sem valores. Nunca use credenciais do Admin SDK no site.
-- `firebase.json` aponta para `firestore.rules`, que nega toda leitura e escrita. **Não publique estas regras candidatas como produção.**
-- `firestore.regras-em-teste.rules` contém uma política candidata para o Emulator: perfis ativos, permissões por função, validação estrita de máquinas/modelos e negação de coleções desconhecidas. Ela não está ativa no projeto real e ainda precisa passar os testes do Emulator.
-- Os testes do Emulator criam apenas perfis, máquinas e modelos fictícios no projeto `demo-nexus-ti`; não contêm nem importam dados da Secretaria.
-- O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase. A CSP desse servidor permite apenas os endpoints necessários do Firebase Auth/Firestore.
-- Para autenticação e recuperação funcionarem no navegador, e-mail/senha precisa estar habilitado no Firebase Authentication e o domínio de teste deve ser autorizado. A sessão autenticada ainda não abre o inventário.
-- PDFs de termos e manutenção são baixados pelo navegador. O endpoint de envio/armazenamento no servidor foi removido.
-- Após autenticar, há uma importação manual de backup JSON: a prévia é local ao navegador; o botão de envio só habilita para perfil admin ativo e regras aprovadas. Importa apenas máquinas e padrões, pede confirmação e ignora IDs existentes. Não é sincronização contínua.
-- O importador não envia nada até uma ação explícita, e as regras de produção atuais negam tudo; por isso a transferência real ainda está bloqueada. Não há interface funcional para administrar perfis.
+Em **Ajustes → Backup / Importação para Firebase**, um administrador Firebase ativo pode selecionar no navegador o arquivo JSON exportado pela instalação local. O importador valida `versao: 1`, mostra contagens do arquivo, do Firestore e da mesclagem, e só grava depois de uma confirmação explícita.
+
+O serviço usa apenas Firebase Client SDK e a sessão atual. A política de acesso verifica novamente o perfil `admin` ativo; não há credenciais de service account no navegador. A transferência requer que as regras correspondentes estejam publicadas no projeto Firebase e que o navegador esteja conectado.
+
+### Mapeamento cloud
+
+- O documento `nexusData/current` guarda o banco completo usado pela aplicação: `versao`, `config`, `contagens` e seus itens, `padroes`, `termoSeq`, `manutencaoSeq`, `manutencoes`, `termos` e `auditoria`. Campos opcionais e históricos são preservados pelo merge profundo.
+- Para manter compatibilidade com leitores existentes, máquinas agregadas por ID e meses inventariados são espelhadas em `maquinas/{id}`; padrões são espelhados em `modelos/{id}`. As demais entidades e suas propriedades completas permanecem no documento canônico.
+- Em conflitos, dados cloud existentes prevalecem nos campos escalares, campos ausentes são preenchidos pelo backup e listas/históricos são unidos sem apagar valores atuais. `responsaveisTI`, `locais`, `tipos` e `statusLista` são unidas sem duplicatas equivalentes. Sequências usam o maior valor.
+- IDs existentes são preservados. Quando um registro não tem ID, é preparado um identificador determinístico a partir do conteúdo e posição para permitir repetição idempotente.
+- A gravação canônica é transacional. O espelhamento é dividido em lotes seguros. Uma falha parcial é reportada e permite repetir o mesmo arquivo; a conclusão inclui uma releitura do Firestore e comparação de contagens.
+- O documento canônico é limitado a 750 KiB para permanecer abaixo do limite do Firestore. Backups maiores são recusados antes da gravação; a aplicação não divide nem descarta silenciosamente dados.
+
+A leitura cloud pela aplicação hidrata o mesmo schema que as telas usam após login/reload. O fluxo local continua usando seu armazenamento local/API e a importação JSON local existente. O navegador não lê automaticamente arquivos de outra origem: exporte o backup local e selecione-o manualmente na área de Ajustes.
+
+## Segurança e implantação
+
+- O Firebase Web usa variáveis `VITE_FIREBASE_*` no build; `.env.example` lista apenas os nomes. Não use credenciais do Admin SDK no site.
+- `firestore.rules` e `firestore.regras-em-teste.rules` incluem acesso ao documento canônico somente para administrador ativo, bloqueiam listagem e exclusão desse documento e negam coleções desconhecidas. As regras devem passar pelo Emulator e ser publicadas de forma controlada antes de qualquer importação real. Alterações no repositório **não publicam** regras no Console Firebase.
+- O backup real e dados pessoais não fazem parte do repositório. Use somente fixtures fictícias nos testes.
+- O backend legado não inicia quando `RENDER` está definido ou `NODE_ENV=production`, porque suas rotas antigas não validam tokens Firebase. Não exponha o backend legado à internet.
+- PDFs de termos e manutenção são baixados pelo navegador; não há envio desses documentos para o servidor.
 
 ## Desenvolvimento e verificações
 
-Requer Node >=24.12.0 (configurado em `package.json` e no blueprint do Render). O `npm test` verifica as barreiras locais; `npm run check` verifica formatação, testes, build seguro e sintaxe Node.
+Requer Node >=24.12.0 (configurado em `package.json` e no blueprint do Render).
 
 ```sh
 npm ci
@@ -27,39 +39,25 @@ npm test
 npm run check
 ```
 
-Para executar testes reais de regras, instale/tenha o Firebase CLI e um runtime Java compatível com o Emulator. Em um terminal:
+`npm run check` verifica formatação, testes, build e sintaxe Node. A fixture `tests/firestore-backup-plan.test.js` é integral, mas inteiramente fictícia; testa 48 locais, 12 padrões, sete itens em novembro de 2026, cinco manutenções, 14 termos e quatro eventos de auditoria, além de merge idempotente e preservação de campos opcionais.
+
+Para os testes das regras, inicie o Firebase Emulator com Firebase CLI e runtime Java compatível:
 
 ```sh
 npx firebase-tools emulators:start --only firestore --project demo-nexus-ti
-```
-
-Em outro terminal:
-
-```sh
+# Em outro terminal:
 npm run test:rules
 ```
 
-O teste injeta as regras candidatas e cria dados fictícios no Emulator. **Não foi possível executar esse Emulator neste ambiente de trabalho**, que não possui Java nem acesso autenticado ao projeto Firebase; portanto, a política candidata ainda não está aprovada para uso real.
+Os testes de regras criam somente registros fictícios no projeto `demo-nexus-ti`. Se Emulator/Java não estiver disponível, registre a limitação e não considere a política aprovada para produção.
 
-O build padrão (`npm run build`) entrega login Firebase e a ferramenta manual de importação, disponível somente depois que um perfil admin puder ser validado. Para mover a base local, exporte `Backup JSON` na aplicação local, abra a página hospedada, selecione o arquivo, revise a prévia e confirme. O navegador não consegue ler o armazenamento de outra origem automaticamente; não há sincronização silenciosa.
+O build hospedado e a configuração Firebase devem ser revisados antes de ativar a importação. Após merge/deploy e publicação das regras aprovadas, o administrador selecionará o arquivo real e confirmará a transferência no navegador. Nenhuma importação real foi executada por este repositório.
 
-A transferência real continua bloqueada enquanto as regras de produção negarem acesso e as regras candidatas não tiverem passado pelo Emulator. A ferramenta só envia máquinas e padrões de reconhecimento, ignora documentos com IDs existentes e não inclui termos, manutenções ou PDFs.
-
-A aplicação antiga pode ser compilada e iniciada apenas localmente:
+## Builds locais e cautelas operacionais
 
 ```sh
 npm run build:local
 npm run start:local
 ```
 
-`build:local` é bloqueado quando a variável `RENDER` está definida. Não use esse build em hospedagem, não exponha o backend legado à internet e não interprete a tela de login como proteção da API local.
-
-## Antes de ativar ou publicar
-
-1. Revogar no Firebase/Google Cloud qualquer chave de serviço compartilhada anteriormente. Não há chave privada neste repositório, mas isso não confirma a revogação da chave exposta antes.
-2. Rodar e corrigir todos os testes do Emulator, inclusive casos negativos, antes de alterar `firestore.rules`.
-3. Criar o perfil do primeiro administrador por procedimento controlado no Console; nunca permitir que o cliente escolha a própria função. Depois implementar e testar a administração de perfis.
-4. Adaptar o cliente para as coleções `maquinas` e `modelos`, com auditoria e timestamps de servidor, sem migrar dados até a aprovação independente das regras.
-5. Só então preparar uma implantação de teste sem dados institucionais. Não criar dados reais na nuvem nesta etapa.
-
-As chaves de configuração do Firebase Web são públicas por natureza e não substituem as regras de segurança. Não adicionar credenciais administrativas nem dados/backups da Secretaria ao repositório.
+`build:local` é bloqueado quando a variável `RENDER` está definida. Não use esse build em hospedagem. As chaves de configuração do Firebase Web são públicas por natureza e não substituem as regras de segurança. Não adicionar credenciais administrativas nem dados/backups institucionais ao repositório.

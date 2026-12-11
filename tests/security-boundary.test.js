@@ -65,7 +65,8 @@ test('Auth state dirige consulta do perfil e bloqueia recursos até autorizaçã
   assert.match(access, /getDoc\(doc\(firestore, 'perfis', user\.uid\)\)/);
   assert.doesNotMatch(access, /getDocs|collection\(|documentId\(/);
   assert.match(app, /cloudUser && canImportBackup && backupImportPanel/);
-  assert.match(app, /cloudBackupOpen && canImportBackup && backupImportPanel/);
+  assert.match(app, /cloudBackupPanelForSettings/);
+  assert.match(app, /canImportBackup=\{Boolean\(cloudUser && canImportBackup\)\}/);
   assert.match(app, /onCloudLogout/);
   assert.match(storage, /const database = bancoVazio\(\)/);
 });

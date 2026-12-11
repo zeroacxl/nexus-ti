@@ -183,7 +183,9 @@ test('rejeita campos extras, enumeração inválida e perfis sem permissão', as
   await assertFails(
     setDoc(invalidStatus, machineData('usuario-teste', { status: 'Acesso irrestrito' })),
   );
-  await assertFails(setDoc(extraField, machineData('usuario-teste', { cpf: '00000000000' })));
+  await assertFails(
+    setDoc(extraField, machineData('usuario-teste', { campoExtra: 'valor-ficticio' })),
+  );
   await assertFails(
     setDoc(
       doc(user, 'maquinas/importacao-nao-autorizada'),
@@ -232,12 +234,67 @@ test('administrador gerencia perfis, modelos e remoção de máquinas', async ()
     setDoc(doc(admin, 'modelos/modelo-criado-no-emulador'), modelData('admin-teste')),
   );
   await assertSucceeds(
+    updateDoc(doc(admin, 'maquinas/maquina-demo'), {
+      status: 'Locado',
+      atualizadoPor: 'admin-teste',
+      atualizadoEm: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(
     setDoc(
       doc(admin, 'maquinas/maquina-importada'),
-      machineData('admin-teste', { origem: 'importacao' }),
+      machineData('admin-teste', {
+        origem: 'importacao',
+        repeticao: 2,
+        historicoSubstituicoes: [{ id: 'evento-teste', motivo: 'motivo fictício' }],
+        historicoTransferencias: [{ id: 'transferencia-teste', destino: 'Sala fictícia' }],
+      }),
     ),
   );
   await assertSucceeds(deleteDoc(doc(admin, 'maquinas/maquina-demo')));
+});
+
+test('dados importados do Nexus ficam acessíveis somente a admin ativo', async () => {
+  const anonymous = environment.unauthenticatedContext().firestore();
+  const inactive = environment.authenticatedContext('inativo-teste').firestore();
+  const user = environment.authenticatedContext('usuario-teste').firestore();
+  const admin = environment.authenticatedContext('admin-teste').firestore();
+  const anonymousDoc = doc(anonymous, 'nexusData/current');
+  const inactiveDoc = doc(inactive, 'nexusData/current');
+  const userDoc = doc(user, 'nexusData/current');
+  const adminDoc = doc(admin, 'nexusData/current');
+
+  await assertFails(getDoc(anonymousDoc));
+  await assertFails(getDoc(inactiveDoc));
+  await assertFails(getDoc(userDoc));
+  await assertSucceeds(
+    setDoc(adminDoc, {
+      versao: 1,
+      database: {
+        versao: 1,
+        config: { locais: ['Sala fictícia'] },
+        padroes: [],
+        contagens: {},
+        termoSeq: {},
+        manutencaoSeq: 1,
+        manutencoes: [],
+        termos: [],
+        auditoria: [],
+      },
+      updatedBy: 'admin-teste',
+      updatedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(getDoc(adminDoc));
+  await assertFails(getDocs(collection(admin, 'nexusData')));
+  await assertFails(
+    setDoc(doc(user, 'nexusData/current'), {
+      versao: 1,
+      database: { versao: 1 },
+      updatedBy: 'usuario-teste',
+      updatedAt: serverTimestamp(),
+    }),
+  );
 });
 
 test('nega coleções fora do esquema autorizado', async () => {

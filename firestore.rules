@@ -57,6 +57,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'tipo', 'marca', 'modelo', 'serial', 'patrimonio', 'local',
           'responsavel', 'status', 'origem', 'dataHora', 'mesesInventariados',
+          'repeticao', 'historicoSubstituicoes', 'historicoTransferencias',
           'criadoPor', 'criadoEm', 'atualizadoPor', 'atualizadoEm'
         ]) &&
         data.tipo is string && data.tipo.size() > 0 && data.tipo.size() <= 60 &&
@@ -70,7 +71,12 @@ service cloud.firestore {
         data.origem in ['manual', 'leitura', 'importacao'] &&
         data.dataHora is string && data.dataHora.size() <= 40 &&
         data.mesesInventariados is list && data.mesesInventariados.size() <= 120 &&
-        data.criadoPor == request.auth.uid &&
+        (!('repeticao' in data) || (data.repeticao is number && data.repeticao >= 1)) &&
+        (!('historicoSubstituicoes' in data) ||
+          (data.historicoSubstituicoes is list && data.historicoSubstituicoes.size() <= 200)) &&
+        (!('historicoTransferencias' in data) ||
+          (data.historicoTransferencias is list && data.historicoTransferencias.size() <= 200)) &&
+        data.criadoPor is string && data.criadoPor.size() <= 128 &&
         data.atualizadoPor == request.auth.uid &&
         data.criadoEm is timestamp &&
         data.atualizadoEm == request.time;
@@ -93,7 +99,7 @@ service cloud.firestore {
         data.modelo is string && data.modelo.size() <= 100 &&
         data.local is string && data.local.size() <= 160 &&
         data.habilitado is bool &&
-        data.criadoPor == request.auth.uid &&
+        data.criadoPor is string && data.criadoPor.size() <= 128 &&
         data.atualizadoPor == request.auth.uid &&
         data.criadoEm is timestamp &&
         data.atualizadoEm == request.time;
@@ -113,6 +119,7 @@ service cloud.firestore {
       allow read: if activeUser();
       allow create: if activeUser() &&
         validMachine() &&
+        request.resource.data.criadoPor == request.auth.uid &&
         (request.resource.data.origem != 'importacao' || admin()) &&
         request.resource.data.criadoEm == request.time;
       allow update: if activeUser() &&
@@ -127,12 +134,42 @@ service cloud.firestore {
     match /modelos/{modelId} {
       allow read: if activeUser();
       allow create: if admin() &&
-        validModel() && request.resource.data.criadoEm == request.time;
+        validModel() &&
+        request.resource.data.criadoPor == request.auth.uid &&
+        request.resource.data.criadoEm == request.time;
       allow update: if admin() &&
         validModel() &&
         request.resource.data.criadoPor == resource.data.criadoPor &&
         request.resource.data.criadoEm == resource.data.criadoEm;
       allow delete: if admin();
+    }
+
+    function validNexusDatabaseDocument() {
+      let envelope = request.resource.data;
+      let database = envelope.database;
+      return envelope.keys().hasAll(['versao', 'database', 'updatedBy', 'updatedAt']) &&
+        envelope.keys().hasOnly(['versao', 'database', 'updatedBy', 'updatedAt']) &&
+        envelope.versao == 1 &&
+        envelope.updatedBy == request.auth.uid &&
+        envelope.updatedAt == request.time &&
+        database is map &&
+        database.versao == 1 &&
+        database.config is map &&
+        database.padroes is list &&
+        database.contagens is map &&
+        database.termoSeq is map &&
+        database.manutencaoSeq is number &&
+        database.manutencoes is list &&
+        database.termos is list &&
+        database.auditoria is list;
+    }
+
+    match /nexusData/{documentId} {
+      allow get: if admin() && documentId == 'current';
+      allow list: if false;
+      allow create, update: if admin() &&
+        documentId == 'current' && validNexusDatabaseDocument();
+      allow delete: if false;
     }
 
     match /{document=**} {
