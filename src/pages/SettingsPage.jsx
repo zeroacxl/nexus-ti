@@ -33,6 +33,8 @@ export default function SettingsPage({
   canManageUsers = false,
   userCreationPanel = null,
   cloudMode = false,
+  canImportBackup = false,
+  backupImportPanel = null,
 }) {
   const [sector, setSector] = useState('');
   const [resetAllOpen, setResetAllOpen] = useState(false);
@@ -241,6 +243,21 @@ export default function SettingsPage({
         </section>
       )}
 
+      {cloudMode && canImportBackup && backupImportPanel && (
+        <section className="settings-card settings-cloud-backup-card">
+          <header>
+            <i>
+              <Database />
+            </i>
+            <div>
+              <h3>Backup / Importação para Firebase</h3>
+              <p>Importe a base completa da instalação local para o Firestore.</p>
+            </div>
+          </header>
+          {backupImportPanel}
+        </section>
+      )}
+
       <section className="settings-card mobile-app-card">
         <header>
           <i>
@@ -377,10 +394,12 @@ export default function SettingsPage({
             <Download />
             Exportar backup JSON
           </button>
-          <button onClick={onImport}>
-            <Upload />
-            Restaurar banco JSON
-          </button>
+          {!cloudMode && (
+            <button onClick={onImport}>
+              <Upload />
+              Restaurar banco JSON
+            </button>
+          )}
           <button onClick={onDemo}>
             <RotateCcw />
             Carregar demonstração

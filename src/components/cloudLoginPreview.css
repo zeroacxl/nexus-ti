@@ -168,3 +168,29 @@
   color: #24456f;
   font-size: 13px;
 }
+.cloud-backup-file-label {
+  display: block;
+  margin-top: 18px;
+  font-weight: 700;
+}
+.cloud-backup-preview {
+  margin-top: 18px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f3f7fc;
+  color: #24456f;
+  font-size: 13px;
+}
+.cloud-backup-count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+.cloud-backup-count-column ul {
+  padding-left: 18px;
+  margin: 8px 0;
+}
+.cloud-backup-count-column li {
+  margin: 4px 0;
+}

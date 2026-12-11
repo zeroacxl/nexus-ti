@@ -156,13 +156,7 @@ export default function CloudLoginPreview() {
         onCloudLogout={logout}
         canImportBackup={isAdmin}
         canManageUsers={isAdmin}
-        backupImportPanel={
-          isAdmin ? (
-            <Suspense fallback={<p role="status">Carregando ferramenta de importação…</p>}>
-              <CloudMigrationPanel user={user} canImport={isAdmin} />
-            </Suspense>
-          ) : null
-        }
+        backupImportPanel={isAdmin ? <CloudMigrationPanel user={user} canImport={isAdmin} /> : null}
         userCreationPanel={
           isAdmin ? (
             <Suspense fallback={<p role="status">Carregando formulário de usuário…</p>}>

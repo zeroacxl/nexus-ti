@@ -73,7 +73,7 @@ test('Firebase app initialization precedes lazy Auth creation with one canonical
     assert.match(dashboard, /Contagem de ativos/);
     assert.match(dashboard, /Planilha de ativos/);
     assert.match(dashboard, /Nenhum ativo encontrado/);
-    assert.match(dashboard, /aria-label="Importar backup para o Firestore"/);
+    assert.doesNotMatch(dashboard, /Cloud backup import/);
     assert.doesNotMatch(dashboard, /Create user form/);
     assert.doesNotMatch(dashboard, /Entrar no Nexus TI/);
 
@@ -96,10 +96,16 @@ test('Firebase app initialization precedes lazy Auth creation with one canonical
         appInstalled: true,
         canManageUsers: true,
         userCreationPanel: React.createElement('div', null, 'Create user form'),
+        cloudMode: true,
+        canImportBackup: true,
+        backupImportPanel: React.createElement('div', null, 'Cloud backup import'),
       }),
     );
     assert.match(settings, /Usuários/);
     assert.match(settings, /Criar usuário/);
+    assert.match(settings, /Backup \/ Importação para Firebase/);
+    assert.match(settings, /Cloud backup import/);
+    assert.doesNotMatch(settings, /Restaurar banco JSON/);
     assert.doesNotMatch(settings, /Create user form/);
   } finally {
     if (previousWindow === undefined) delete globalThis.window;
